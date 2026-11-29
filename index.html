@@ -718,7 +718,7 @@
     return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
   }
   function cargarMesas() {
-    return llamar('mesasDatos', [CLAVE]).then(function (r) {
+    return llamar('mesasDatos', [CLAVE, true]).then(function (r) {
       MESAS = r.lista; PROMOS = r.promos; MHOY = r.hoy;
       $('mPromosTxt').value = PROMOS.map(function (p) { return p.nombre + (p.botella ? ' | ' + p.botella : ''); }).join('\n');
       pintarNoches(); pintarMesas();
@@ -730,7 +730,9 @@
     MESAS.forEach(function (m) { if (m.noche) noches[m.noche] = 1; });
     var lista = Object.keys(noches).sort();
     sel.innerHTML = lista.map(function (n) { return '<option value="' + esc(n) + '">' + esc(fechaBonita(n)) + '</option>'; }).join('');
-    sel.value = lista.indexOf(antes) >= 0 ? antes : (lista.filter(function (n) { return n >= (MHOY || fechaLocal(new Date())); })[0] || lista[0]);
+    // La noche sigue hasta las 7 a.m.: a la 1 a.m. del domingo todavía es la noche del sábado.
+    var actual = fechaLocal(new Date(Date.now() - 7 * 3600 * 1000));
+    sel.value = lista.indexOf(antes) >= 0 ? antes : (lista.filter(function (n) { return n >= actual; })[0] || lista[lista.length - 1]);
   }
   // Mapa de mesas de Villa Medusa (posición en % sobre el dibujo)
   var MAPA = [['11',8,20],['10',20,20],['VIP 1',35,30],['VIP 2',48,30],['29',63,32],['30',77,31],['31',88,31],['32',86,40],
