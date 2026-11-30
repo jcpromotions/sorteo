@@ -161,6 +161,16 @@
   .sticky.oculto{transform:translateY(110%)}
   #vistaRegistro{padding-bottom:70px}
 </style>
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('set','autoConfig',false,'29986831410923783');
+fbq('init','29986831410923783');
+fbq('track','PageView');
+</script>
 </head>
 <body>
 <div id="app" class="wrap">
@@ -505,7 +515,10 @@
     var b = $('btnReg'); b.disabled = true; b.textContent = 'ENVIANDO…';
     llamar('registrar', [{ nombre: $('nombre').value, apellido: $('apellido').value,
       telefono: $('telefono').value, correo: $('correo').value, acepta: $('acepto').checked }])
-      .then(function (r) { mostrar($('msg'), r.mensaje, 'ok'); $('form').reset(); })
+      .then(function (r) {
+        try { if (window.fbq) fbq('track', 'CompleteRegistration', { content_name: 'Guest list Villa Medusa' }); } catch (e) {}
+        mostrar($('msg'), r.mensaje, 'ok'); $('form').reset();
+      })
       .catch(function (err) { mostrar($('msg'), err.message, 'err'); })
       .finally(function () { b.disabled = false; b.textContent = 'REGISTRARME'; });
   });
