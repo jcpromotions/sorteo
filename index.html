@@ -255,6 +255,10 @@ fbq('track','PageView');
         <input id="rmPers" type="number" inputmode="numeric" min="1" max="30" required>
         <label for="rmNotas">Nota (opcional)</label>
         <input id="rmNotas" maxlength="200" placeholder="Ej. cumpleaños, llegamos a las 11">
+        <ul class="reglas" style="margin-top:14px;font-size:13px">
+          <li>Aunque apartes la mesa, <b>cada persona tiene que registrarse en la guest list</b> (arriba) para que su entrada sea gratis hasta las 12:00 a.m.</li>
+          <li>No hay reembolso de dinero, porque es una promoción que estás apartando.</li>
+        </ul>
         <button id="btnMesa" type="submit">RESERVAR MESA</button>
       </form>
       <div id="msgMesa" class="msg"></div>
@@ -565,12 +569,12 @@ fbq('track','PageView');
       : 'La preventa ya terminó. Todavía puedes reservar tu mesa a precio normal.';
     var antes = (document.querySelector('input[name=rmPromo]:checked') || {}).value;
     $('rmOps').innerHTML = r.promos.map(function (p, i) {
-      var tachado = p.esPreventa && p.normal > p.precio ? '<s>' + dinero(p.normal) + '</s>' : '';
+      var tachado = p.esPreventa && p.normal != null && p.normal > p.precio ? '<s>' + dinero(p.normal) + '</s>' : '';
       var det = p.detalle || p.botella || '';
       return '<label class="rmop"><input type="radio" name="rmPromo" value="' + esc(p.nombre) + '"' +
         ((antes ? antes === p.nombre : i === 0) ? ' checked' : '') + '><span class="rn"><b>' + esc(p.nombre) + '</b>' +
-        (det ? '<span>' + esc(det) + '</span>' : '') + '</span><span class="rp">' + tachado + '<b>' + dinero(p.precio) + '</b>' +
-        (p.esPreventa ? '<span style="font-size:11px;color:var(--muted)">preventa</span>' : '') + '</span></label>';
+        (det ? '<span>' + esc(det) + '</span>' : '') + '</span><span class="rp">' + tachado + '<b>' + (p.precio === 0 ? 'GRATIS' : dinero(p.precio)) + '</b>' +
+        (p.esPreventa && p.precio > 0 ? '<span style="font-size:11px;color:var(--muted)">preventa</span>' : '') + '</span></label>';
     }).join('');
     marcarOp();
     Array.prototype.forEach.call(document.querySelectorAll('input[name=rmPromo]'), function (x) { x.onchange = marcarOp; });
