@@ -561,6 +561,11 @@ fbq('track','PageView');
 
   // ---------- Reservar mesa (público) ----------
   var RM = null, rmTimer = null;
+  // Links de pago de Square por promo (botón que sale después de reservar).
+  var LINKS_PAGO = {
+    'La Tentación': 'https://square.link/u/sJQ3D81s',
+    'Pecado Premium': 'https://square.link/u/FqK9yD05'
+  };
   function pintarReservas(r) {
     RM = r;
     if (!r || !r.abierta || !r.promos.length) { $('cardMesa').classList.add('hide'); return; }
@@ -603,8 +608,10 @@ fbq('track','PageView');
       .then(function (r) {
         try { if (window.fbq) fbq('track', 'Lead', { content_name: 'Reserva de mesa', value: r.precio, currency: 'USD' }); } catch (e) {}
         mostrar($('msgMesa'), r.mensaje, 'ok'); $('formMesa').reset(); marcarOp();
-        if (r.link && /^https:\/\//.test(r.link)) {
-          $('btnPagar').href = r.link; $('btnPagar').querySelector('button').textContent = 'PAGAR ' + dinero(r.precio) + ' AHORA';
+        var link = r.precio > 0 ? (r.link || LINKS_PAGO[sel.value] || '') : '';
+        if (link && /^https:\/\//.test(link)) {
+          if (!r.link) mostrar($('msgMesa'), r.mensaje + ' Para completar tu reserva, paga los ' + dinero(r.precio) + ' con el botón de abajo.', 'ok');
+          $('btnPagar').href = link; $('btnPagar').querySelector('button').textContent = 'PAGAR ' + dinero(r.precio) + ' AHORA';
           $('btnPagar').classList.remove('hide');
           $('btnPagar').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
