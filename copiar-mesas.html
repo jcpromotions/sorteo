@@ -52,19 +52,14 @@ function hojaPromos_() {
   // Hojas viejas solo tenían 3 columnas: la primera vez les pone los títulos y los precios solos.
   if (String(sh.getRange(1, 4).getValue()).trim() !== &#x27;Preventa&#x27;) {
     sh.getRange(1, 4, 1, 2).setValues([[&#x27;Preventa&#x27;, &#x27;PrecioNormal&#x27;]]).setFontWeight(&#x27;bold&#x27;);
+  }
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty(&#x27;PRECIOS_PROMOS_V2&#x27;)) {
     llenarPreciosIniciales_(sh);
+    props.setProperty(&#x27;PRECIOS_PROMOS_V2&#x27;, &#x27;si&#x27;);
   }
   return sh;
 }
-
-// Precios que dio Grismery (2026-12-04): hasta las 9 PM promos de botella y gratis;
-// después de las 9 PM solo &quot;Mesa&quot; con consumo mínimo de $250. Solo llena casillas vacías.
-var PRECIOS_INICIALES = {
-  &#x27;Celebra tu Pecado&#x27;: [&#x27;Gratis&#x27;, &#x27;&#x27;],
-  &#x27;Cómplices del Pecado&#x27;: [&#x27;Gratis&#x27;, &#x27;&#x27;],
-  &#x27;La Tentación&#x27;: [120, &#x27;&#x27;],
-  &#x27;Pecado Premium&#x27;: [250, &#x27;&#x27;]
-};
 
 // Links de pago de Square por promo. Una promo sin link no muestra botón de pago.
 // (También se puede poner el link en la columna F &quot;LinkPago&quot; de la hoja Promos; esa gana.)
@@ -74,17 +69,39 @@ var LINKS_PAGO = {
   &#x27;Mesa&#x27;: &#x27;&#x27;
 };
 
+function linkPago_(nombre) {
+  var n = sinAcentos_(nombre);
+  if (n.indexOf(&#x27;tentacion&#x27;) &gt;= 0) return LINKS_PAGO[&#x27;La Tentación&#x27;];
+  if (n.indexOf(&#x27;premium&#x27;) &gt;= 0) return LINKS_PAGO[&#x27;Pecado Premium&#x27;];
+  return LINKS_PAGO[nombre] || &#x27;&#x27;;
+}
+
+function sinAcentos_(t) {
+  return String(t || &#x27;&#x27;).normalize(&#x27;NFD&#x27;).replace(/[\u0300-\u036f]/g, &#x27;&#x27;).toLowerCase().replace(/[áàä]/g, &#x27;a&#x27;).replace(/[éèë]/g, &#x27;e&#x27;).replace(/[íìï]/g, &#x27;i&#x27;)
+    .replace(/[óòö]/g, &#x27;o&#x27;).replace(/[úùü]/g, &#x27;u&#x27;).replace(/ñ/g, &#x27;n&#x27;);
+}
+
+// Busca el precio por palabras del nombre (así funciona aunque el nombre esté un poco distinto).
+function precioInicial_(nombre) {
+  var n = sinAcentos_(nombre);
+  if (n.indexOf(&#x27;tentacion&#x27;) &gt;= 0 || /\b120\b/.test(n)) return [120, &#x27;&#x27;];
+  if (n.indexOf(&#x27;premium&#x27;) &gt;= 0) return [250, &#x27;&#x27;];
+  if (n.indexOf(&#x27;celebra&#x27;) &gt;= 0 || n.indexOf(&#x27;cumple&#x27;) &gt;= 0 || n.indexOf(&#x27;complice&#x27;) &gt;= 0) return [&#x27;Gratis&#x27;, &#x27;&#x27;];
+  return null;
+}
+
+// Llena los precios una sola vez (solo casillas vacías) y agrega la fila &quot;Mesa&quot; si falta.
 function llenarPreciosIniciales_(sh) {
   var last = sh.getLastRow();
   var filas = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, 5).getValues();
   var hayMesa = false;
   filas.forEach(function (r, i) {
     var n = limpiar_(r[0]);
-    if (n.toLowerCase() === &#x27;mesa&#x27;) hayMesa = true;
-    var pr = PRECIOS_INICIALES[n];
+    if (sinAcentos_(n) === &#x27;mesa&#x27;) { hayMesa = true; return; }
+    var pr = precioInicial_(n);
     if (pr &amp;&amp; String(r[3]) === &#x27;&#x27; &amp;&amp; String(r[4]) === &#x27;&#x27;) sh.getRange(i + 2, 4, 1, 2).setValues([pr]);
   });
-  if (!hayMesa) sh.appendRow([&#x27;Mesa&#x27;, &#x27;&#x27;, &#x27;Consumo mínimo de $250&#x27;, &#x27;&#x27;, 250]);
+  if (!hayMesa &amp;&amp; filas.length) sh.appendRow([&#x27;Mesa&#x27;, &#x27;&#x27;, &#x27;Consumo mínimo de $250&#x27;, &#x27;&#x27;, 250]);
 }
 
 function textoFecha_(v) {
@@ -99,7 +116,7 @@ function leerPromos_() {
   return sh.getRange(2, 1, last - 1, 6).getValues()
     .filter(function (r) { return String(r[0]).trim(); })
     .map(function (r) {
-      var n = limpiar_(r[0]), link = String(r[5] || &#x27;&#x27;).trim() || LINKS_PAGO[n] || &#x27;&#x27;;
+      var n = limpiar_(r[0]), link = String(r[5] || &#x27;&#x27;).trim() || linkPago_(n);
       return { nombre: n, botella: limpiar_(r[1]), detalle: limpiar_(r[2]),
         preventa: precio_(r[3]), normal: precio_(r[4]), link: /^https:\/\//.test(link) ? link : &#x27;&#x27; };
     });
