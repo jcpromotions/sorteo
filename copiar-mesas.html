@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Código Mesas</title>
+<style>body{background:#0a0405;color:#f7f1ee;font-family:Arial,sans-serif;padding:20px;max-width:900px;margin:0 auto}
+button{width:100%;padding:18px;font-size:20px;font-weight:800;border:0;border-radius:12px;background:#f2c75c;color:#000;cursor:pointer}
+textarea{width:100%;height:55vh;margin-top:14px;background:#150a0c;color:#ddd;border:1px solid #3a1a1e;border-radius:10px;font:13px monospace;padding:10px}
+#ok{font-size:18px;color:#3ddc84;margin-top:12px;min-height:24px}</style>
+</head><body>
+<h2>Código del archivo Mesas (Apps Script)</h2>
+<p>1. Toca el botón amarillo. 2. Ve a Apps Script, archivo <b>Mesas</b>, borra todo y pega (Ctrl+V). 3. Guarda 💾.</p>
+<button id="b">COPIAR CÓDIGO</button>
+<div id="ok"></div>
+<textarea id="c" readonly>/**
+ * Mesas apartadas e invitados de la casa (pestaña &quot;Mesas&quot; del panel de staff).
+ *
+ * Hojas (se crean solas la primera vez que se usa):
+ *  - Mesas  : cada mesa apartada o grupo de invitados, con la noche, promo, botella e invitados
+ *  - Promos : la lista de promos que sale en el formulario. Se puede editar aquí en la hoja
+ *             (una promo por fila) o desde el panel de staff.
+ *
+ * Este archivo va APARTE de Código.gs (en Apps Script: ＋ → Secuencia de comandos → &quot;Mesas&quot;).
+ * Tiene que quedar DEBAJO de Código.gs en la lista de archivos.
+ */
+
+var HOJA_MESAS = &#x27;Mesas&#x27;;
+var HOJA_PROMOS = &#x27;Promos&#x27;;
+var COLS_MESAS = [&#x27;ID&#x27;, &#x27;Noche&#x27;, &#x27;Tipo&#x27;, &#x27;Mesa&#x27;, &#x27;ANombreDe&#x27;, &#x27;Telefono&#x27;, &#x27;Promo&#x27;, &#x27;Botella&#x27;,
+  &#x27;Personas&#x27;, &#x27;Invitados&#x27;, &#x27;Notas&#x27;, &#x27;Llego&#x27;, &#x27;HoraLlegada&#x27;, &#x27;Creado&#x27;];
+
+function hojaMesas_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = crearHoja_(ss, HOJA_MESAS, COLS_MESAS, []);
+  sh.getRange(&#x27;B:B&#x27;).setNumberFormat(&#x27;@&#x27;);
+  sh.getRange(&#x27;F:F&#x27;).setNumberFormat(&#x27;@&#x27;);
+  return sh;
+}
+
+// Columnas de la hoja Promos. D y E son los precios que salen en la página pública:
+//  D &quot;Preventa&quot;     = precio hasta la hora de CierreGuestList (9 PM)
+//  E &quot;PrecioNormal&quot; = precio después de esa hora
+// Una promo SIN precios no sale en la página (solo en el panel de staff).
+var COLS_PROMOS = [&#x27;Promo&#x27;, &#x27;Botella&#x27;, &#x27;Detalle&#x27;, &#x27;Preventa&#x27;, &#x27;PrecioNormal&#x27;];
+
+function hojaPromos_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = crearHoja_(ss, HOJA_PROMOS, COLS_PROMOS, [
+    [&#x27;Celebra tu Pecado&#x27;, &#x27;Botella gratis&#x27;, &#x27;VIP con botella gratis: cumpleaños, despedidas de soltero, celebraciones de divorcio&#x27;, &#x27;&#x27;, &#x27;&#x27;],
+    [&#x27;Cómplices del Pecado&#x27;, &#x27;Botella gratis&#x27;, &#x27;VIP con botella gratis para grupos de 6 mujeres&#x27;, &#x27;&#x27;, &#x27;&#x27;],
+    [&#x27;La Tentación&#x27;, &#x27;Tequila o vodka ($120)&#x27;, &#x27;$120 botella de tequila o vodka, reservación antes de las 12 AM&#x27;, &#x27;&#x27;, &#x27;&#x27;],
+    [&#x27;Pecado Premium&#x27;, &quot;Buchanan&#x27;s, Black Label o Grey Goose ($250)&quot;, &#x27;$250 botella premium, reservación antes de las 12 AM&#x27;, &#x27;&#x27;, &#x27;&#x27;]
+  ]);
+  // Hojas viejas solo tenían 3 columnas: la primera vez les pone los títulos y los precios solos.
+  if (String(sh.getRange(1, 4).getValue()).trim() !== &#x27;Preventa&#x27;) {
+    sh.getRange(1, 4, 1, 2).setValues([[&#x27;Preventa&#x27;, &#x27;PrecioNormal&#x27;]]).setFontWeight(&#x27;bold&#x27;);
+    llenarPreciosIniciales_(sh);
+  }
+  return sh;
+}
+
+// Precios que dio Grismery (2026-12-04): hasta las 9 PM promos de botella y gratis;
+// después de las 9 PM solo &quot;Mesa&quot; con consumo mínimo de $250. Solo llena casillas vacías.
+var PRECIOS_INICIALES = {
+  &#x27;Celebra tu Pecado&#x27;: [&#x27;Gratis&#x27;, &#x27;&#x27;],
+  &#x27;Cómplices del Pecado&#x27;: [&#x27;Gratis&#x27;, &#x27;&#x27;],
+  &#x27;La Tentación&#x27;: [120, &#x27;&#x27;],
+  &#x27;Pecado Premium&#x27;: [250, &#x27;&#x27;]
+};
+
+// Links de pago de Square por promo. Una promo sin link no muestra botón de pago.
+// (También se puede poner el link en la columna F &quot;LinkPago&quot; de la hoja Promos; esa gana.)
+var LINKS_PAGO = {
+  &#x27;La Tentación&#x27;: &#x27;https://square.link/u/sJQ3D81s&#x27;,
+  &#x27;Pecado Premium&#x27;: &#x27;https://square.link/u/FqK9yD05&#x27;,
+  &#x27;Mesa&#x27;: &#x27;&#x27;
+};
+
+function llenarPreciosIniciales_(sh) {
+  var last = sh.getLastRow();
+  var filas = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, 5).getValues();
+  var hayMesa = false;
+  filas.forEach(function (r, i) {
+    var n = limpiar_(r[0]);
+    if (n.toLowerCase() === &#x27;mesa&#x27;) hayMesa = true;
+    var pr = PRECIOS_INICIALES[n];
+    if (pr &amp;&amp; String(r[3]) === &#x27;&#x27; &amp;&amp; String(r[4]) === &#x27;&#x27;) sh.getRange(i + 2, 4, 1, 2).setValues([pr]);
+  });
+  if (!hayMesa) sh.appendRow([&#x27;Mesa&#x27;, &#x27;&#x27;, &#x27;Consumo mínimo de $250&#x27;, &#x27;&#x27;, 250]);
+}
+
+function textoFecha_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), &#x27;yyyy-MM-dd&#x27;);
+  return String(v || &#x27;&#x27;).trim();
+}
+
+function leerPromos_() {
+  var sh = hojaPromos_();
+  var last = sh.getLastRow();
+  if (last &lt; 2) return [];
+  return sh.getRange(2, 1, last - 1, 6).getValues()
+    .filter(function (r) { return String(r[0]).trim(); })
+    .map(function (r) {
+      var n = limpiar_(r[0]), link = String(r[5] || &#x27;&#x27;).trim() || LINKS_PAGO[n] || &#x27;&#x27;;
+      return { nombre: n, botella: limpiar_(r[1]), detalle: limpiar_(r[2]),
+        preventa: precio_(r[3]), normal: precio_(r[4]), link: /^https:\/\//.test(link) ? link : &#x27;&#x27; };
+    });
+}
+
+// &quot;$120&quot;, &quot;120&quot;, 120 → 120. &quot;Gratis&quot; o 0 → 0. Vacío → null (sin precio).
+function precio_(v) {
+  var t = String(v == null ? &#x27;&#x27; : v).trim();
+  if (!t) return null;
+  if (/gratis|free/i.test(t)) return 0;
+  var n = Number(t.replace(/[^0-9.]/g, &#x27;&#x27;));
+  return isNaN(n) || t.replace(/[^0-9.]/g, &#x27;&#x27;) === &#x27;&#x27; ? null : n;
+}
+
+// Staff: mesas e invitados desde hoy en adelante (o todas si todas = true) + lista de promos.
+function mesasDatos(clave, todas) {
+  verificarClave_(clave);
+  var sh = hojaMesas_();
+  var hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), &#x27;yyyy-MM-dd&#x27;);
+  var last = sh.getLastRow();
+  var filas = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, COLS_MESAS.length).getValues();
+  var lista = filas.filter(function (r) { return r[0]; }).map(function (r) {
+    return {
+      id: String(r[0]), noche: textoFecha_(r[1]), tipo: String(r[2] || &#x27;&#x27;), mesa: String(r[3] || &#x27;&#x27;),
+      nombre: String(r[4] || &#x27;&#x27;), telefono: String(r[5] || &#x27;&#x27;), promo: String(r[6] || &#x27;&#x27;),
+      botella: String(r[7] || &#x27;&#x27;), personas: r[8] === &#x27;&#x27; ? &#x27;&#x27; : Number(r[8]) || 0,
+      invitados: String(r[9] || &#x27;&#x27;), notas: String(r[10] || &#x27;&#x27;), llego: r[11] === &#x27;Sí&#x27;,
+      hora: r[12] instanceof Date ? formatoHora_(r[12]) : String(r[12] || &#x27;&#x27;)
+    };
+  }).filter(function (m) { return todas || !m.noche || m.noche &gt;= hoy; });
+  lista.sort(function (a, b) {
+    return a.noche === b.noche ? a.mesa.localeCompare(b.mesa, &#x27;es&#x27;, { numeric: true }) : (a.noche &lt; b.noche ? -1 : 1);
+  });
+  return { hoy: hoy, lista: lista, promos: leerPromos_() };
+}
+
+// Staff: crear o cambiar una mesa / grupo de invitados. d = {id?, noche, tipo, mesa, nombre, telefono, promo, botella, personas, invitados, notas}
+function guardarMesa(clave, d) {
+  verificarClave_(clave);
+  d = d || {};
+  var noche = String(d.noche || &#x27;&#x27;).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(noche)) throw new Error(&#x27;Pon la fecha de la noche.&#x27;);
+  var tipo = d.tipo === &#x27;Invitados&#x27; ? &#x27;Invitados&#x27; : &#x27;Mesa&#x27;;
+  var nombre = capitalizar_(d.nombre);
+  if (!nombre) throw new Error(&#x27;Pon a nombre de quién va.&#x27;);
+  if (tipo === &#x27;Mesa&#x27; &amp;&amp; !limpiar_(d.mesa)) throw new Error(&#x27;Pon el número o nombre de la mesa.&#x27;);
+  var personas = d.personas === &#x27;&#x27; || d.personas == null ? &#x27;&#x27; : Math.max(0, parseInt(d.personas, 10) || 0);
+  var valores = [&quot;&#x27;&quot; + noche, tipo, limpiar_(d.mesa), nombre, &quot;&#x27;&quot; + soloDigitos_(d.telefono),
+    limpiar_(d.promo), limpiar_(d.botella), personas,
+    String(d.invitados || &#x27;&#x27;).replace(/\r/g, &#x27;&#x27;).trim(), limpiar_(d.notas)];
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hojaMesas_();
+    var last = sh.getLastRow();
+    var ids = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    if (d.id) {
+      var i = ids.indexOf(String(d.id));
+      if (i &lt; 0) throw new Error(&#x27;No encontré esa mesa. Actualiza la lista.&#x27;);
+      sh.getRange(i + 2, 2, 1, valores.length).setValues([valores]);
+      return { id: d.id };
+    }
+    var id = &#x27;M&#x27; + new Date().getTime().toString(36).toUpperCase();
+    sh.appendRow([id].concat(valores).concat([&#x27;&#x27;, &#x27;&#x27;, new Date()]));
+    return { id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function filaMesa_(sh, id) {
+  var last = sh.getLastRow();
+  var ids = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]); });
+  var i = ids.indexOf(String(id));
+  if (i &lt; 0) throw new Error(&#x27;No encontré esa mesa. Actualiza la lista.&#x27;);
+  return i + 2;
+}
+
+function borrarMesa(clave, id) {
+  verificarClave_(clave);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hojaMesas_();
+    sh.deleteRow(filaMesa_(sh, id));
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function marcarMesaLlego(clave, id, llego) {
+  verificarClave_(clave);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hojaMesas_();
+    var f = filaMesa_(sh, id);
+    var ahora = new Date();
+    sh.getRange(f, 12, 1, 2).setValues([[llego ? &#x27;Sí&#x27; : &#x27;&#x27;, llego ? ahora : &#x27;&#x27;]]);
+    return { hora: llego ? formatoHora_(ahora) : &#x27;&#x27; };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Staff: reemplaza la lista de promos. lista = [{nombre, botella, detalle}]
+function guardarPromos(clave, lista) {
+  verificarClave_(clave);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hojaPromos_();
+    var last = sh.getLastRow();
+    // Los precios (columnas D y E) se guardan en la hoja; aquí se conservan por nombre de promo.
+    var precios = {};
+    if (last &gt; 1) sh.getRange(2, 1, last - 1, 5).getValues().forEach(function (r) {
+      if (String(r[0]).trim()) precios[limpiar_(r[0])] = [r[3], r[4]];
+    });
+    var filas = (lista || []).map(function (p) {
+      var n = limpiar_(p &amp;&amp; p.nombre), pr = precios[n] || [&#x27;&#x27;, &#x27;&#x27;];
+      return [n, limpiar_(p &amp;&amp; p.botella), limpiar_(p &amp;&amp; p.detalle), pr[0], pr[1]];
+    }).filter(function (r) { return r[0]; });
+    if (last &gt; 1) sh.getRange(2, 1, last - 1, 5).clearContent();
+    if (filas.length) sh.getRange(2, 1, filas.length, 5).setValues(filas);
+    return { promos: leerPromos_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===================== Reservar mesa desde la página pública ===================== */
+// La noche es la fecha de CierreGuestList (Config). Hasta esa hora (9 PM) se cobra la Preventa;
+// después, el PrecioNormal. Se puede reservar hasta que cierra el club (7 AM del día siguiente).
+var RESERVAS_HASTA_HORAS = 10; // 9 PM + 10 h = 7 AM
+
+function estadoReservas_() {
+  var c = config_();
+  var cg = fecha_(c.CierreGuestList);
+  if (!cg) return { abierta: false, promos: [] };
+  var ahora = new Date(), tz = Session.getScriptTimeZone();
+  var preventa = ahora &lt; cg;
+  var abierta = ahora.getTime() &lt; cg.getTime() + RESERVAS_HASTA_HORAS * 3600 * 1000;
+  var promos = leerPromos_().map(function (p) {
+    var precio = preventa ? (p.preventa != null ? p.preventa : p.normal) : p.normal;
+    return { nombre: p.nombre, botella: p.botella, detalle: p.detalle, preventa: p.preventa, normal: p.normal,
+      precio: precio, esPreventa: preventa &amp;&amp; p.preventa != null, link: precio &gt; 0 ? p.link : &#x27;&#x27; };
+  }).filter(function (p) { return p.precio != null; });
+  return {
+    abierta: abierta &amp;&amp; promos.length &gt; 0,
+    preventa: preventa,
+    noche: Utilities.formatDate(cg, tz, &#x27;yyyy-MM-dd&#x27;),
+    cierrePreventa: cg.getTime(),
+    cierrePreventaTexto: Utilities.formatDate(cg, tz, &#x27;h:mm a&#x27;),
+    promos: promos
+  };
+}
+
+// Página pública: promos de mesa con el precio que toca ahora.
+function mesasPublico() {
+  return estadoReservas_();
+}
+
+// Página pública: reservar mesa. d = {nombre, telefono, promo, personas, notas}
+// Queda en la hoja Mesas (sin número de mesa: el staff la asigna) y sale en la pestaña Mesas del staff.
+function reservarMesa(d) {
+  d = d || {};
+  var nombre = capitalizar_(d.nombre);
+  var tel = soloDigitos_(d.telefono);
+  var personas = parseInt(d.personas, 10);
+  if (!nombre || nombre.split(&#x27; &#x27;).length &lt; 2) throw new Error(&#x27;Escribe tu nombre y apellido.&#x27;);
+  if (/\d/.test(nombre)) throw new Error(&#x27;El nombre no puede llevar números.&#x27;);
+  if (tel.length &lt; 10 || tel.length &gt; 15) throw new Error(&#x27;Escribe un teléfono válido (10 dígitos).&#x27;);
+  if (!(personas &gt;= 1 &amp;&amp; personas &lt;= 30)) throw new Error(&#x27;Escribe cuántas personas vienen.&#x27;);
+
+  var est = estadoReservas_();
+  if (!est.abierta) throw new Error(&#x27;Las reservas de mesa para esta noche ya cerraron.&#x27;);
+  var p = est.promos.filter(function (x) { return x.nombre === limpiar_(d.promo); })[0];
+  if (!p) throw new Error(&#x27;Escoge una mesa / promo de la lista.&#x27;);
+
+  var nota = (p.precio === 0 ? &#x27;Gratis&#x27; : (p.esPreventa ? &#x27;Preventa &#x27; : &#x27;Precio normal &#x27;) + &#x27;$&#x27; + p.precio +
+    (p.link ? &#x27; (revisar pago en Square)&#x27; : &#x27;&#x27;)) + &#x27; · Reservó en la página&#x27;;
+  var extra = limpiar_(d.notas).slice(0, 200);
+  if (extra) nota += &#x27; · &#x27; + extra;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hojaMesas_();
+    var last = sh.getLastRow();
+    var filas = last &lt; 2 ? [] : sh.getRange(2, 1, last - 1, COLS_MESAS.length).getValues();
+    var repetida = filas.some(function (r) {
+      return textoFecha_(r[1]).replace(/^&#x27;/, &#x27;&#x27;) === est.noche &amp;&amp; soloDigitos_(r[5]) === tel &amp;&amp; String(r[10]).indexOf(&#x27;Reservó en la página&#x27;) &gt;= 0;
+    });
+    if (repetida) throw new Error(&#x27;Ya tienes una mesa reservada para esta noche con ese teléfono. Si quieres cambiarla, escríbenos.&#x27;);
+    var id = &#x27;M&#x27; + new Date().getTime().toString(36).toUpperCase();
+    sh.appendRow([id, &quot;&#x27;&quot; + est.noche, &#x27;Mesa&#x27;, &#x27;&#x27;, nombre, &quot;&#x27;&quot; + tel, p.nombre, p.botella, personas, &#x27;&#x27;, nota, &#x27;&#x27;, &#x27;&#x27;, new Date()]);
+    return {
+      id: id, precio: p.precio, esPreventa: p.esPreventa, link: p.link,
+      mensaje: &#x27;¡Listo, &#x27; + nombre.split(&#x27; &#x27;)[0] + &#x27;! Tu mesa &quot;&#x27; + p.nombre + &#x27;&quot; para &#x27; + personas +
+        (personas === 1 ? &#x27; persona&#x27; : &#x27; personas&#x27;) + &#x27; quedó apartada&#x27; +
+        (p.precio === 0 ? &#x27; (gratis)&#x27; : &#x27; a &#x27; + (p.esPreventa ? &#x27;precio de preventa&#x27; : &#x27;precio normal&#x27;) + &#x27;: $&#x27; + p.precio) +
+        &#x27;.&#x27; + (p.link ? &#x27; Para completar tu reserva, paga los $&#x27; + p.precio + &#x27; con el botón de abajo.&#x27; : &#x27;&#x27;) +
+        &#x27; Te vamos a contactar al &#x27; + tel + &#x27; para confirmar tu mesa. Recuerda: aunque apartes la mesa, cada persona tiene que &#x27; +
+        &#x27;registrarse en la guest list para que su entrada sea gratis hasta las &#x27; + String(ENTRADA_HASTA).replace(/\.$/, &#x27;&#x27;) + &#x27;. No hay reembolso de dinero porque es una promoción.&#x27;
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Le da permiso a la página para usar estas funciones.
+API_PERMITIDAS_.mesasPublico = mesasPublico;
+API_PERMITIDAS_.reservarMesa = reservarMesa;
+API_PERMITIDAS_.mesasDatos = mesasDatos;
+API_PERMITIDAS_.guardarMesa = guardarMesa;
+API_PERMITIDAS_.borrarMesa = borrarMesa;
+API_PERMITIDAS_.marcarMesaLlego = marcarMesaLlego;
+API_PERMITIDAS_.guardarPromos = guardarPromos;
+</textarea>
+<script>
+document.getElementById('b').onclick = function () {
+  var t = document.getElementById('c'), ok = document.getElementById('ok');
+  var listo = function () { ok.textContent = '✅ Copiado. Ahora pégalo en Apps Script (Ctrl+V).'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(listo, function () { t.select(); document.execCommand('copy'); listo(); });
+  else { t.select(); document.execCommand('copy'); listo(); }
+};
+</script>
+</body></html>
