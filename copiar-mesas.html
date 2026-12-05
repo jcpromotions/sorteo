@@ -6,7 +6,7 @@ button{width:100%;padding:18px;font-size:20px;font-weight:800;border:0;border-ra
 textarea{width:100%;height:55vh;margin-top:14px;background:#150a0c;color:#ddd;border:1px solid #3a1a1e;border-radius:10px;font:13px monospace;padding:10px}
 #ok{font-size:18px;color:#3ddc84;margin-top:12px;min-height:24px}</style>
 </head><body>
-<h2>Código del archivo Mesas (Apps Script)</h2>
+<h2>Código del archivo Mesas (Apps Script) · versión 3</h2>
 <p>1. Toca el botón amarillo. 2. Ve a Apps Script, archivo <b>Mesas</b>, borra todo y pega (Ctrl+V). 3. Guarda 💾.</p>
 <button id="b">COPIAR CÓDIGO</button>
 <div id="ok"></div>
@@ -60,6 +60,16 @@ function hojaPromos_() {
   }
   return sh;
 }
+
+// Promos que siempre salen en la página (precios que dio Grismery el 2026-12-04).
+// preventa = hasta las 9 PM (0 = gratis); normal = después de las 9 PM (null = no se puede).
+var PROMOS_PAGINA = [
+  { clave: &#x27;celebra&#x27;, nombre: &#x27;Celebra tu Pecado&#x27;, botella: &#x27;Botella gratis&#x27;, detalle: &#x27;VIP con botella gratis: cumpleaños, despedidas de soltero, celebraciones de divorcio&#x27;, preventa: 0, normal: null },
+  { clave: &#x27;complice&#x27;, nombre: &#x27;Cómplices del Pecado&#x27;, botella: &#x27;Botella gratis&#x27;, detalle: &#x27;VIP con botella de champán gratis para grupos de 6 mujeres&#x27;, preventa: 0, normal: null },
+  { clave: &#x27;tentacion&#x27;, nombre: &#x27;La Tentación&#x27;, botella: &#x27;Tequila o vodka&#x27;, detalle: &#x27;Botella de tequila o vodka&#x27;, preventa: 120, normal: null },
+  { clave: &#x27;premium&#x27;, nombre: &#x27;Pecado Premium&#x27;, botella: &quot;Buchanan&#x27;s, Black Label o Grey Goose&quot;, detalle: &quot;Botella premium: Buchanan&#x27;s, Black Label o Grey Goose&quot;, preventa: 250, normal: null },
+  { clave: &#x27;mesa&#x27;, nombre: &#x27;Mesa&#x27;, botella: &#x27;&#x27;, detalle: &#x27;Consumo mínimo de $250&#x27;, preventa: null, normal: 250 }
+];
 
 // Links de pago de Square por promo. Una promo sin link no muestra botón de pago.
 // (También se puede poner el link en la columna F &quot;LinkPago&quot; de la hoja Promos; esa gana.)
@@ -261,12 +271,28 @@ function estadoReservas_() {
   var ahora = new Date(), tz = Session.getScriptTimeZone();
   var preventa = ahora &lt; cg;
   var abierta = ahora.getTime() &lt; cg.getTime() + RESERVAS_HASTA_HORAS * 3600 * 1000;
-  var promos = leerPromos_().map(function (p) {
+  var deHoja = leerPromos_();
+  // Las promos de la página siempre salen aunque la hoja no tenga sus precios.
+  PROMOS_PAGINA.forEach(function (d) {
+    var es = function (p) {
+      var n = sinAcentos_(p.nombre);
+      return d.clave === &#x27;mesa&#x27; ? n === &#x27;mesa&#x27; : n.indexOf(d.clave) &gt;= 0;
+    };
+    var ya = deHoja.some(function (p) { return es(p) &amp;&amp; (p.preventa != null || p.normal != null); });
+    if (!ya) {
+      deHoja = deHoja.filter(function (p) { return !es(p); });
+      deHoja.push({ nombre: d.nombre, botella: d.botella, detalle: d.detalle, preventa: d.preventa, normal: d.normal, link: linkPago_(d.nombre) });
+    }
+  });
+  var orden = function (p) { return p.preventa == null ? 9 : (p.preventa === 0 ? 0 : 1); };
+  deHoja.sort(function (a, b) { return orden(a) - orden(b); });
+  var promos = deHoja.map(function (p) {
     var precio = preventa ? (p.preventa != null ? p.preventa : p.normal) : p.normal;
     return { nombre: p.nombre, botella: p.botella, detalle: p.detalle, preventa: p.preventa, normal: p.normal,
       precio: precio, esPreventa: preventa &amp;&amp; p.preventa != null, link: precio &gt; 0 ? p.link : &#x27;&#x27; };
   }).filter(function (p) { return p.precio != null; });
   return {
+    version: &#x27;v3&#x27;,
     abierta: abierta &amp;&amp; promos.length &gt; 0,
     preventa: preventa,
     noche: Utilities.formatDate(cg, tz, &#x27;yyyy-MM-dd&#x27;),
