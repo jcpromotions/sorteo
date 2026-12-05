@@ -262,6 +262,7 @@ fbq('track','PageView');
         <button id="btnMesa" type="submit">RESERVAR MESA</button>
       </form>
       <div id="msgMesa" class="msg"></div>
+      <a id="btnPagar" class="hide" target="_blank" rel="noopener"><button type="button">PAGAR</button></a>
     </div>
 
     <div class="card">
@@ -596,11 +597,17 @@ fbq('track','PageView');
     var sel = document.querySelector('input[name=rmPromo]:checked');
     if (!sel) { mostrar($('msgMesa'), 'Escoge una mesa / promo.', 'err'); return; }
     var b = $('btnMesa'); b.disabled = true; b.textContent = 'ENVIANDO…';
+    $('btnPagar').classList.add('hide');
     llamar('reservarMesa', [{ nombre: $('rmNombre').value, telefono: $('rmTel').value, promo: sel.value,
       personas: $('rmPers').value, notas: $('rmNotas').value }])
       .then(function (r) {
         try { if (window.fbq) fbq('track', 'Lead', { content_name: 'Reserva de mesa', value: r.precio, currency: 'USD' }); } catch (e) {}
         mostrar($('msgMesa'), r.mensaje, 'ok'); $('formMesa').reset(); marcarOp();
+        if (r.link && /^https:\/\//.test(r.link)) {
+          $('btnPagar').href = r.link; $('btnPagar').querySelector('button').textContent = 'PAGAR ' + dinero(r.precio) + ' AHORA';
+          $('btnPagar').classList.remove('hide');
+          $('btnPagar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       })
       .catch(function (err) { mostrar($('msgMesa'), err.message, 'err'); cargarReservas(); })
       .finally(function () { b.disabled = false; b.textContent = 'RESERVAR MESA'; });
