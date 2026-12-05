@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba mesas</title>
+<style>body{background:#0a0405;color:#f7f1ee;font-family:Arial,sans-serif;padding:20px;font-size:18px}pre{white-space:pre-wrap;word-break:break-word;background:#150a0c;border:1px solid #3a1a1e;padding:12px;border-radius:10px;font-size:14px}</style>
+</head><body>
+<h2>Prueba de reservas de mesa</h2>
+<p id="r">Preguntando a Google…</p>
+<pre id="d"></pre>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbzcNaj5Z96S8sCbTnm8BfmJDHmgrr3PS-CpAxytmRFN_Yc38qogBn3zg-qAUSSgp0gC/exec';
+fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'mesasPublico', args: [] }), redirect: 'follow' })
+  .then(function (r) { return r.text(); })
+  .then(function (t) {
+    var j; try { j = JSON.parse(t); } catch (e) { document.getElementById('r').textContent = '❌ Google no contestó bien.'; document.getElementById('d').textContent = t.slice(0, 800); return; }
+    document.getElementById('r').textContent = j.ok ? (j.data.abierta ? '✅ Funciona. Las reservas están abiertas.' : '⚠️ Contesta, pero las reservas salen cerradas.') : '❌ Error: ' + j.error;
+    document.getElementById('d').textContent = JSON.stringify(j, null, 1).slice(0, 1500);
+  })
+  .catch(function (e) { document.getElementById('r').textContent = '❌ No se pudo conectar: ' + e.message; });
+</script>
+</body></html>
