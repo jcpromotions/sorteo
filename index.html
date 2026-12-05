@@ -244,25 +244,11 @@ fbq('track','PageView');
     <div class="card hide" id="cardMesa">
       <h2 class="plata ttl">🍾 Reserva tu mesa</h2>
       <p class="rmaviso" id="rmAviso"></p>
-      <form id="formMesa" autocomplete="on">
-        <label>Escoge tu mesa / promo</label>
-        <div class="rmops" id="rmOps"></div>
-        <label for="rmNombre">Nombre y apellido</label>
-        <input id="rmNombre" autocomplete="name" required>
-        <label for="rmTel">Teléfono</label>
-        <input id="rmTel" type="tel" inputmode="tel" autocomplete="tel" required>
-        <label for="rmPers">¿Cuántas personas?</label>
-        <input id="rmPers" type="number" inputmode="numeric" min="1" max="30" required>
-        <label for="rmNotas">Nota (opcional)</label>
-        <input id="rmNotas" maxlength="200" placeholder="Ej. cumpleaños, llegamos a las 11">
-        <ul class="reglas" style="margin-top:14px;font-size:13px">
-          <li>Aunque apartes la mesa, <b>cada persona tiene que registrarse en la guest list</b> (arriba) para que su entrada sea gratis hasta las 12:00 a.m.</li>
-          <li>No hay reembolso de dinero, porque es una promoción que estás apartando.</li>
-        </ul>
-        <button id="btnMesa" type="submit">RESERVAR MESA</button>
-      </form>
-      <div id="msgMesa" class="msg"></div>
-      <a id="btnPagar" class="hide" target="_blank" rel="noopener"><button type="button">PAGAR</button></a>
+      <div class="rmops" id="rmOps"></div>
+      <ul class="reglas" style="margin-top:14px;font-size:13px">
+        <li>Aunque apartes la mesa, <b>cada persona tiene que registrarse en la guest list</b> (arriba) para que su entrada sea gratis hasta las 12:00 a.m.</li>
+        <li>No hay reembolso de dinero, porque es una promoción que estás apartando.</li>
+      </ul>
     </div>
 
     <div class="card">
@@ -560,65 +546,41 @@ fbq('track','PageView');
   });
 
   // ---------- Reservar mesa (público) ----------
-  var RM = null, rmTimer = null;
-  // Links de pago de Square por promo (botón que sale después de reservar).
-  var LINKS_PAGO = {
-    'La Tentación': 'https://square.link/u/sJQ3D81s',
-    'Pecado Premium': 'https://square.link/u/FqK9yD05'
-  };
-  function pintarReservas(r) {
-    RM = r;
-    if (!r || !r.abierta || !r.promos.length) { $('cardMesa').classList.add('hide'); return; }
-    $('rmAviso').className = 'rmaviso' + (r.preventa ? '' : ' normal');
-    $('rmAviso').textContent = r.preventa
-      ? '🔥 Precio de PREVENTA hasta las ' + r.cierrePreventaTexto + ' de esta noche. Después sube al precio normal.'
-      : 'La preventa ya terminó. Todavía puedes reservar tu mesa a precio normal.';
-    var antes = (document.querySelector('input[name=rmPromo]:checked') || {}).value;
-    $('rmOps').innerHTML = r.promos.map(function (p, i) {
-      var tachado = p.esPreventa && p.normal != null && p.normal > p.precio ? '<s>' + dinero(p.normal) + '</s>' : '';
-      var det = p.detalle || p.botella || '';
-      return '<label class="rmop"><input type="radio" name="rmPromo" value="' + esc(p.nombre) + '"' +
-        ((antes ? antes === p.nombre : i === 0) ? ' checked' : '') + '><span class="rn"><b>' + esc(p.nombre) + '</b>' +
-        (det ? '<span>' + esc(det) + '</span>' : '') + '</span><span class="rp">' + tachado + '<b>' + (p.precio === 0 ? 'GRATIS' : dinero(p.precio)) + '</b>' +
-        (p.esPreventa && p.precio > 0 ? '<span style="font-size:11px;color:var(--muted)">preventa</span>' : '') + '</span></label>';
+  // Las promos y precios están aquí. Hasta la hora de cierre de la guest list (9 PM) salen las promos;
+  // después solo sale la mesa con consumo mínimo. El pago es con los links de Square.
+  var PROMOS_MESA = [
+    { nombre: 'Celebra tu Pecado', detalle: 'VIP con botella gratis: cumpleaños, despedidas de soltero, celebraciones de divorcio', precio: 0, antes9: true },
+    { nombre: 'Cómplices del Pecado', detalle: 'VIP con botella de champán gratis para grupos de 6 mujeres', precio: 0, antes9: true },
+    { nombre: 'La Tentación', detalle: 'Botella de tequila o vodka', precio: 120, antes9: true, link: 'https://square.link/u/sJQ3D81s' },
+    { nombre: 'Pecado Premium', detalle: "Botella premium: Buchanan's, Black Label o Grey Goose", precio: 250, antes9: true, link: 'https://square.link/u/FqK9yD05' },
+    { nombre: 'Mesa', detalle: 'Consumo mínimo de $250. Pídela al llegar al club.', precio: 250, antes9: false }
+  ];
+  var rmTimer = null;
+  function pintarMesasPublico() {
+    var cierre = INFO && INFO.cierreGuestList;
+    if (!cierre) { $('cardMesa').classList.add('hide'); return; }
+    var ahora = Date.now();
+    if (ahora > cierre + 10 * 3600 * 1000) { $('cardMesa').classList.add('hide'); return; } // la noche ya terminó (7 AM)
+    var preventa = ahora < cierre;
+    var hora = new Date(cierre).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+    $('rmAviso').className = 'rmaviso' + (preventa ? '' : ' normal');
+    $('rmAviso').textContent = preventa
+      ? '🔥 Promos de PREVENTA hasta las ' + hora + '. Después solo hay mesa con consumo mínimo de $250.'
+      : 'La preventa ya terminó. Puedes pedir tu mesa con consumo mínimo de $250 al llegar al club.';
+    $('rmOps').innerHTML = PROMOS_MESA.filter(function (p) { return p.antes9 === preventa; }).map(function (p) {
+      var accion = p.link
+        ? '<a href="' + p.link + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">RESERVAR Y PAGAR ' + dinero(p.precio) + '</button></a>'
+        : (p.precio === 0 ? '<div class="sub" style="margin-top:8px">Regístrate en la guest list y avísale al staff al llegar.</div>' : '');
+      return '<div class="rmop" style="display:block;cursor:default"><div style="display:flex;align-items:center;gap:12px">' +
+        '<span class="rn"><b>' + esc(p.nombre) + '</b><span>' + esc(p.detalle) + '</span></span>' +
+        '<span class="rp"><b>' + (p.precio === 0 ? 'GRATIS' : dinero(p.precio)) + '</b>' + (p.antes9 && p.precio > 0 ? '<span style="font-size:11px;color:var(--muted)">preventa</span>' : '') + '</span>' +
+        '</div>' + accion + '</div>';
     }).join('');
-    marcarOp();
-    Array.prototype.forEach.call(document.querySelectorAll('input[name=rmPromo]'), function (x) { x.onchange = marcarOp; });
     $('cardMesa').classList.remove('hide');
-    // Cuando pasan las 9 PM con la página abierta, vuelve a pedir los precios.
     clearTimeout(rmTimer);
-    if (r.preventa && r.cierrePreventa) {
-      var ms = r.cierrePreventa - Date.now() + 2000;
-      if (ms > 0 && ms < 864e5) rmTimer = setTimeout(cargarReservas, ms);
-    }
+    var prox = preventa ? cierre - ahora + 1000 : cierre + 10 * 3600 * 1000 - ahora + 1000;
+    if (prox > 0 && prox < 864e5) rmTimer = setTimeout(pintarMesasPublico, prox);
   }
-  function marcarOp() {
-    Array.prototype.forEach.call(document.querySelectorAll('.rmop'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
-  }
-  function cargarReservas() { return llamar('mesasPublico').then(pintarReservas).catch(function () {}); }
-  $('rmNombre').addEventListener('input', quitarNumeros);
-  $('formMesa').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var sel = document.querySelector('input[name=rmPromo]:checked');
-    if (!sel) { mostrar($('msgMesa'), 'Escoge una mesa / promo.', 'err'); return; }
-    var b = $('btnMesa'); b.disabled = true; b.textContent = 'ENVIANDO…';
-    $('btnPagar').classList.add('hide');
-    llamar('reservarMesa', [{ nombre: $('rmNombre').value, telefono: $('rmTel').value, promo: sel.value,
-      personas: $('rmPers').value, notas: $('rmNotas').value }])
-      .then(function (r) {
-        try { if (window.fbq) fbq('track', 'Lead', { content_name: 'Reserva de mesa', value: r.precio, currency: 'USD' }); } catch (e) {}
-        mostrar($('msgMesa'), r.mensaje, 'ok'); $('formMesa').reset(); marcarOp();
-        var link = r.precio > 0 ? (r.link || LINKS_PAGO[sel.value] || '') : '';
-        if (link && /^https:\/\//.test(link)) {
-          if (!r.link) mostrar($('msgMesa'), r.mensaje + ' Para completar tu reserva, paga los ' + dinero(r.precio) + ' con el botón de abajo.', 'ok');
-          $('btnPagar').href = link; $('btnPagar').querySelector('button').textContent = 'PAGAR ' + dinero(r.precio) + ' AHORA';
-          $('btnPagar').classList.remove('hide');
-          $('btnPagar').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      })
-      .catch(function (err) { mostrar($('msgMesa'), err.message, 'err'); cargarReservas(); })
-      .finally(function () { b.disabled = false; b.textContent = 'RESERVAR MESA'; });
-  });
 
   // ---------- Navegación admin ----------
   function irAdmin(s) {
@@ -1019,9 +981,8 @@ fbq('track','PageView');
       .catch(function (e) { mostrar($('msgBaja'), e.message, 'err'); });
   })();
   llamar('ganadoresPublicos').then(pintarGanadores).catch(function () {});
-  if (hayGAS) cargarReservas();
   if (hayGAS) {
-    llamar('obtenerInfo').then(pintarInfo).catch(function (e) { $('evento').textContent = 'Error'; mostrar($('msg'), e.message, 'err'); });
+    llamar('obtenerInfo').then(function (i) { pintarInfo(i); pintarMesasPublico(); }).catch(function (e) { $('evento').textContent = 'Error'; mostrar($('msg'), e.message, 'err'); });
   } else {
     pintarInfo({ evento: 'Sorteo del 11/21', lugar: 'Villa Medusa', sorteoAbierto: true, guestListAbierta: true,
       cierreSorteoTexto: '21/11 6:00 PM', cierreGuestListTexto: '21/11 11:59 PM',
