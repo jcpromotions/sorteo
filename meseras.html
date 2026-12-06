@@ -503,6 +503,19 @@
     }).catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
   };
 
+  // Se actualiza sola cada 30 segundos (sin borrar lo que se está escribiendo).
+  setInterval(function () {
+    if (document.hidden) return;
+    var a = document.activeElement, escribiendo = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
+    if (!$('vMesera').classList.contains('hide') && !escribiendo) {
+      llamar('info', [CLAVE]).then(function (d) { if (!d.pideClave) { DATOS = d; pintarMesera(); } }).catch(function () {});
+    }
+    if (!$('vManager').classList.contains('hide') && !escribiendo && !document.querySelector('[data-save]') &&
+        ($('tMesasT').classList.contains('hide') && $('tBebidas').classList.contains('hide') && $('tClaves').classList.contains('hide'))) {
+      llamar('panelManager', [CLAVE, $('selNoche').value || '']).then(function (d) { PANEL = d; pintarManager(); }).catch(function () {});
+    }
+  }, 30000);
+
   inicio();
 </script>
 </body>
