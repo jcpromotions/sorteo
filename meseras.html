@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Meseras · Villa Medusa</title>
+<style>
+  :root{--bg:#0a0405;--card:#150a0c;--line:#3a1a1e;--text:#f7f1ee;--muted:#b39a98;--red:#c4161c;
+    --gold:linear-gradient(135deg,#fff3c4 0%,#f2c75c 30%,#b8862b 55%,#f6d77a 78%,#c99a3a 100%);--ok:#3ddc84;--err:#ff5c6c}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:24px;margin:6px 0 2px}
+  h2{font-size:18px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .oro{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--red);border-radius:16px;padding:16px;margin-top:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d0607;color:var(--text);font-size:16px;font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  button{width:100%;padding:15px;border:0;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;background:var(--gold);color:#0a0a0a;margin-top:14px}
+  button.sec{background:#2a0d10;color:var(--text);border:1px solid var(--line)}
+  button.mini{width:auto;padding:8px 12px;font-size:14px;margin:0}
+  button.rojo{background:#5a0c10;color:#fff;border:1px solid var(--red)}
+  button:disabled{opacity:.5}
+  .fila{display:flex;gap:10px}.fila>*{flex:1}
+  .msg{margin-top:12px;padding:12px;border-radius:10px;font-size:15px;display:none}
+  .msg.ok{display:block;background:rgba(61,220,132,.12);border:1px solid var(--ok)}
+  .msg.err{display:block;background:rgba(255,92,108,.12);border:1px solid var(--err)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{width:auto;margin:0;padding:10px 12px;font-size:14px;font-weight:700;border-radius:99px;background:#2a0d10;color:var(--text);border:1px solid var(--line)}
+  .chip.on{background:var(--gold);color:#000}
+  .chip b{color:inherit}
+  .item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#0d0607}
+  .item .t{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+  .item .d{color:var(--muted);font-size:14px;margin-top:4px;white-space:pre-wrap}
+  .item.mia{border-color:#b8862b}
+  .acc{display:flex;gap:8px;margin-top:10px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+  .tabs button{flex:1;width:auto;margin:0;padding:11px 6px;font-size:14px;background:#2a0d10;color:var(--text);border:1px solid var(--line)}
+  .tabs button.on{background:var(--gold);color:#000}
+  .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tot div{background:#0d0607;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .tot b{display:block;font-size:20px}
+  .tot span{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  td.n,th.n{text-align:right}
+  .hide{display:none!important}
+  a{color:#f2c75c}
+  .top{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1 class="oro">VILLA MEDUSA</h1><p class="sub" id="subt">Ventas de mesas</p></div>
+    <button class="mini sec hide" id="btnSalir" type="button">Salir</button>
+  </div>
+
+  <div class="card hide" id="sinApi"><h2>Falta activar</h2><p class="sub">Esta página todavía no está conectada a Google. Avísale a Grismery.</p></div>
+
+  <!-- Inicio -->
+  <div id="vInicio" class="hide">
+    <div class="card">
+      <h2>¿Quién eres?</h2>
+      <button id="btnSoyMesera" type="button">SOY MESERA</button>
+      <button id="btnSoyManager" type="button" class="sec">SOY MANAGER</button>
+    </div>
+    <p class="sub" style="text-align:center;margin-top:18px"><a href="./">← Página principal</a></p>
+  </div>
+
+  <!-- Clave -->
+  <div id="vClave" class="hide">
+    <div class="card">
+      <h2 id="claveTitulo">Clave</h2>
+      <p class="sub" id="claveAyuda"></p>
+      <label for="clave">Clave</label>
+      <input id="clave" type="password" inputmode="numeric" autocomplete="off">
+      <button id="btnClave" type="button">ENTRAR</button>
+      <button id="btnClaveVolver" type="button" class="sec">Volver</button>
+      <div class="msg" id="msgClave"></div>
+    </div>
+  </div>
+
+  <!-- Mesera -->
+  <div id="vMesera" class="hide">
+    <div class="card">
+      <h2>Anotar venta</h2>
+      <p class="sub">Noche del <b id="mNoche"></b>. Lo que guardas no se puede cambiar ni borrar: revisa antes de guardar.</p>
+      <label for="vNombre">Tu nombre</label>
+      <input id="vNombre" autocomplete="off" placeholder="Ej. Yanet">
+      <label for="vMesa">Mesa</label>
+      <div class="chips" id="chipsMesas"></div>
+      <input id="vMesa" autocomplete="off" placeholder="Número de mesa" style="margin-top:8px">
+      <label>¿Qué están consumiendo? (toca para sumar)</label>
+      <div class="chips" id="chipsBebidas"></div>
+      <div id="pedido" class="sub" style="margin-top:8px"></div>
+      <button id="btnLimpiarPedido" type="button" class="mini sec hide" style="margin-top:8px">Quitar bebidas</button>
+      <label for="vOtro">Otra cosa / detalles (opcional)</label>
+      <input id="vOtro" autocomplete="off" placeholder="Ej. 2 Red Bull, hookah">
+      <div class="fila">
+        <div><label for="vMonto">Cuánto es ($)</label><input id="vMonto" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="vPersonas">Personas en la mesa</label><input id="vPersonas" type="number" inputmode="numeric" min="0"></div>
+      </div>
+      <label for="vNotas">Notas (opcional)</label>
+      <input id="vNotas" autocomplete="off" placeholder="Ej. pagó con tarjeta">
+      <button id="btnGuardar" type="button">GUARDAR VENTA</button>
+      <div class="msg" id="msgVenta"></div>
+    </div>
+
+    <div class="card">
+      <div class="top"><h2>Ventas de esta noche</h2><button class="mini sec" id="btnRefrescar" type="button">↻ Actualizar</button></div>
+      <p class="sub">Las tuyas salen con borde dorado. Si te equivocaste, avísale a un manager.</p>
+      <div id="listaVentas"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mesas apartadas</h2>
+      <div id="listaMesasM"></div>
+    </div>
+
+    <div class="card">
+      <h2>Bebidas y precios</h2>
+      <div id="listaBebidasM"></div>
+    </div>
+  </div>
+
+  <!-- Manager -->
+  <div id="vManager" class="hide">
+    <div class="card">
+      <div class="fila" style="align-items:end">
+        <div><label for="selNoche">Noche</label><select id="selNoche"></select></div>
+        <div style="flex:none"><button class="mini sec" id="btnRefrescarMg" type="button" style="padding:13px">↻</button></div>
+      </div>
+      <div class="tot" style="margin-top:12px">
+        <div><b id="tTotal">$0</b><span>Total vendido</span></div>
+        <div><b id="tVentas">0</b><span>Ventas</span></div>
+        <div><b id="tMesas">0</b><span>Mesas</span></div>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-t="tVentasT" class="on">Ventas</button>
+      <button type="button" data-t="tResumen">Resumen</button>
+      <button type="button" data-t="tMesasT">Mesas apartadas</button>
+      <button type="button" data-t="tBebidas">Bebidas</button>
+      <button type="button" data-t="tClaves">Claves</button>
+    </div>
+
+    <div class="card" id="tVentasT"><h2>Ventas</h2><div id="mgVentas"></div></div>
+
+    <div class="card hide" id="tResumen">
+      <h2>Por mesa</h2><table id="resMesa"></table>
+      <h2 style="margin-top:16px">Por mesera</h2><table id="resMesera"></table>
+    </div>
+
+    <div class="card hide" id="tMesasT">
+      <h2 id="mesaFormTit">Agregar mesa apartada</h2>
+      <p class="sub">Las meseras las ven, pero no las pueden cambiar.</p>
+      <input type="hidden" id="mId">
+      <div class="fila">
+        <div><label for="mMesa">Mesa</label><input id="mMesa" autocomplete="off"></div>
+        <div><label for="mPersonas">Personas</label><input id="mPersonas" type="number" inputmode="numeric"></div>
+      </div>
+      <label for="mNombre">A nombre de</label><input id="mNombre" autocomplete="off">
+      <label for="mPromo">Promo / botella</label><input id="mPromo" autocomplete="off" list="dlBebidas">
+      <label for="mPagado">Pagado</label>
+      <select id="mPagado"><option value="">—</option><option>Pagado en Square</option><option>Paga en el club</option><option>Gratis (promo)</option></select>
+      <label for="mNotas">Notas</label><input id="mNotas" autocomplete="off">
+      <button id="btnGuardarMesa" type="button">GUARDAR MESA</button>
+      <button id="btnCancelarMesa" type="button" class="sec hide">Cancelar</button>
+      <div class="msg" id="msgMesa"></div>
+      <div id="mgMesas" style="margin-top:10px"></div>
+      <datalist id="dlBebidas"></datalist>
+    </div>
+
+    <div class="card hide" id="tBebidas">
+      <h2>Bebidas y precios</h2>
+      <p class="sub">Esta lista sale como botones en la página de las meseras.</p>
+      <div id="mgBebidas"></div>
+      <button id="btnAgregarBebida" type="button" class="sec">+ Agregar bebida</button>
+      <button id="btnGuardarBebidas" type="button">GUARDAR LISTA</button>
+      <div class="msg" id="msgBebidas"></div>
+    </div>
+
+    <div class="card hide" id="tClaves">
+      <h2>Claves</h2>
+      <label for="cMesera">Clave de meseras (vacío = no piden clave)</label>
+      <input id="cMesera" autocomplete="off">
+      <label for="cManager">Nueva clave de managers (vacío = no cambia)</label>
+      <input id="cManager" autocomplete="off">
+      <button id="btnGuardarClaves" type="button">GUARDAR CLAVES</button>
+      <div class="msg" id="msgClaves"></div>
+      <p class="sub" style="margin-top:16px">Enlace para las meseras:<br><b id="linkMeseras"></b></p>
+      <p class="sub" style="margin-top:12px"><a id="linkHoja" href="#" target="_blank" rel="noopener">Abrir la hoja de Google ↗</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Enlace de la app de Apps Script "Meseras" (proyecto aparte del registro).
+  var API = '';
+  var q = new URLSearchParams(location.search);
+  if (q.get('api')) API = q.get('api');
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ROL = '', CLAVE = '', DATOS = null, PANEL = null, PEDIDO = {};
+
+  function llamar(fn, args) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args || [] }), redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('No se pudo conectar. Intenta de nuevo.'); return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Error'); return j.data; },
+        function (e) { throw new Error(e && e.message && e.message.indexOf('No se pudo') === 0 ? e.message : 'No se pudo conectar. Revisa tu internet e intenta de nuevo.'); });
+  }
+  function msg(el, t, tipo) { el.textContent = t; el.className = 'msg ' + tipo; }
+  function noMsg(el) { el.className = 'msg'; }
+  function dinero(v) { return '$' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function fechaBonita(n) {
+    if (!n) return '';
+    var p = n.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString('es-US', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function ver(id) {
+    ['vInicio', 'vClave', 'vMesera', 'vManager'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); });
+    $('btnSalir').classList.toggle('hide', id === 'vInicio' || id === 'vClave');
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Inicio ---------- */
+  function inicio() {
+    if (!API) { $('sinApi').classList.remove('hide'); return; }
+    var rol = sessionStorage.getItem('rol');
+    if (rol === 'manager' && sessionStorage.getItem('claveMg')) { CLAVE = sessionStorage.getItem('claveMg'); entrarManager(); return; }
+    if (rol === 'mesera') { CLAVE = localStorage.getItem('claveMesera') || ''; entrarMesera(); return; }
+    ver('vInicio');
+  }
+  $('btnSoyMesera').onclick = function () { CLAVE = localStorage.getItem('claveMesera') || ''; entrarMesera(); };
+  $('btnSoyManager').onclick = function () {
+    ROL = 'manager';
+    $('claveTitulo').textContent = 'Clave de managers';
+    $('claveAyuda').textContent = 'Si es la primera vez, la clave que escribas aquí queda como la clave de los managers (mínimo 4).';
+    $('clave').value = ''; noMsg($('msgClave')); ver('vClave'); $('clave').focus();
+  };
+  $('btnClaveVolver').onclick = function () { ver('vInicio'); };
+  $('btnSalir').onclick = function () {
+    sessionStorage.removeItem('rol'); sessionStorage.removeItem('claveMg'); CLAVE = ''; ver('vInicio');
+  };
+  $('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnClave').click(); });
+  $('btnClave').onclick = function () {
+    var c = $('clave').value.trim(), b = this;
+    if (!c) return msg($('msgClave'), 'Escribe la clave.', 'err');
+    b.disabled = true; msg($('msgClave'), 'Revisando…', 'ok');
+    if (ROL === 'manager') {
+      llamar('loginManager', [c]).then(function (r) {
+        CLAVE = c; sessionStorage.setItem('rol', 'manager'); sessionStorage.setItem('claveMg', c);
+        if (r.nueva) alert('Listo. Esta es ahora la clave de managers. Pásasela solo a los 4 managers.');
+        entrarManager();
+      }).catch(function (e) { msg($('msgClave'), e.message, 'err'); }).then(function () { b.disabled = false; });
+    } else {
+      CLAVE = c; localStorage.setItem('claveMesera', c); b.disabled = false; entrarMesera();
+    }
+  };
+
+  /* ---------- Mesera ---------- */
+  function entrarMesera() {
+    ROL = 'mesera';
+    $('vNombre').value = localStorage.getItem('nombreMesera') || '';
+    cargarMesera(true);
+  }
+  function cargarMesera(primera) {
+    return llamar('info', [CLAVE]).then(function (d) {
+      if (d.pideClave) {
+        if (!primera || CLAVE) msg($('msgClave'), 'Clave incorrecta. Pídele la clave a un manager.', 'err'); else noMsg($('msgClave'));
+        $('claveTitulo').textContent = 'Clave de meseras';
+        $('claveAyuda').textContent = 'Pídele la clave a un manager.';
+        $('clave').value = ''; ver('vClave'); return;
+      }
+      sessionStorage.setItem('rol', 'mesera');
+      DATOS = d; pintarMesera();
+      if (primera) ver('vMesera');
+    }).catch(function (e) { if (primera) { ver('vInicio'); alert(e.message); } else msg($('msgVenta'), e.message, 'err'); });
+  }
+  function pintarMesera() {
+    var d = DATOS;
+    $('mNoche').textContent = fechaBonita(d.noche);
+    $('subt').textContent = 'Meseras · ventas de mesas';
+    $('chipsMesas').innerHTML = d.mesas.map(function (m) {
+      return '<button type="button" class="chip" data-mesa="' + esc(m.mesa) + '">Mesa ' + esc(m.mesa) + (m.nombre ? ' · ' + esc(m.nombre) : '') + '</button>';
+    }).join('');
+    marcarMesa();
+    $('chipsBebidas').innerHTML = d.bebidas.map(function (b, i) {
+      return '<button type="button" class="chip" data-b="' + i + '">' + esc(b.nombre) + (b.precio ? ' · ' + dinero(b.precio) : '') + '</button>';
+    }).join('') || '<span class="sub">No hay bebidas en la lista. Escribe abajo lo que consumen.</span>';
+    pintarPedido();
+    var yo = ($('vNombre').value || '').trim().toLowerCase();
+    var vs = d.ventas.slice().reverse();
+    $('listaVentas').innerHTML = vs.length ? vs.map(function (v) {
+      return '<div class="item' + (yo && v.mesera.toLowerCase() === yo ? ' mia' : '') + '"><div class="t"><span>Mesa ' + esc(v.mesa) + '</span><span>' + dinero(v.monto) + '</span></div>' +
+        '<div class="d">' + esc(v.consumo) + '\n' + esc(v.personas ? v.personas + ' personas · ' : '') + esc(v.mesera) + ' · ' + esc(v.hora) + (v.notas ? '\n' + esc(v.notas) : '') + (v.editado ? '\n(' + esc(v.editado) + ' por manager)' : '') + '</div></div>';
+    }).join('') : '<p class="sub">Todavía no hay ventas esta noche.</p>';
+    $('listaMesasM').innerHTML = d.mesas.length ? d.mesas.map(function (m) {
+      return '<div class="item"><div class="t"><span>Mesa ' + esc(m.mesa) + '</span><span>' + esc(m.personas ? m.personas + ' pers.' : '') + '</span></div><div class="d">' +
+        esc([m.nombre, m.promo, m.pagado, m.notas].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('') : '<p class="sub">No hay mesas apartadas anotadas para esta noche.</p>';
+    $('listaBebidasM').innerHTML = d.bebidas.length ? '<table>' + d.bebidas.map(function (b) {
+      return '<tr><td>' + esc(b.nombre) + '</td><td class="n">' + (b.precio ? dinero(b.precio) : '') + '</td></tr>';
+    }).join('') + '</table>' : '<p class="sub">Sin lista.</p>';
+  }
+  function marcarMesa() {
+    var v = $('vMesa').value.trim();
+    Array.prototype.forEach.call($('chipsMesas').children, function (c) { c.classList.toggle('on', c.getAttribute('data-mesa') === v); });
+  }
+  $('chipsMesas').onclick = function (e) {
+    var b = e.target.closest('[data-mesa]'); if (!b) return;
+    $('vMesa').value = b.getAttribute('data-mesa'); marcarMesa();
+    var m = DATOS.mesas.filter(function (x) { return x.mesa === b.getAttribute('data-mesa'); })[0];
+    if (m && m.personas && !$('vPersonas').value) $('vPersonas').value = m.personas;
+  };
+  $('vMesa').oninput = marcarMesa;
+  $('chipsBebidas').onclick = function (e) {
+    var b = e.target.closest('[data-b]'); if (!b) return;
+    var i = b.getAttribute('data-b'); PEDIDO[i] = (PEDIDO[i] || 0) + 1; pintarPedido(true);
+  };
+  $('btnLimpiarPedido').onclick = function () { PEDIDO = {}; pintarPedido(true); };
+  function pintarPedido(cambiaMonto) {
+    var partes = [], total = 0;
+    Object.keys(PEDIDO).forEach(function (i) {
+      var b = DATOS.bebidas[i]; if (!b || !PEDIDO[i]) return;
+      partes.push(PEDIDO[i] + ' × ' + b.nombre); total += PEDIDO[i] * (b.precio || 0);
+    });
+    Array.prototype.forEach.call($('chipsBebidas').querySelectorAll('[data-b]'), function (c) {
+      var n = PEDIDO[c.getAttribute('data-b')]; c.classList.toggle('on', !!n);
+    });
+    $('pedido').innerHTML = partes.length ? '<b>Pedido:</b> ' + esc(partes.join(', ')) + (total ? ' = <b>' + dinero(total) + '</b>' : '') : '';
+    $('btnLimpiarPedido').classList.toggle('hide', !partes.length);
+    if (cambiaMonto) $('vMonto').value = total || '';
+    return partes.join(', ');
+  }
+  $('btnRefrescar').onclick = function () { cargarMesera(false); };
+  $('btnGuardar').onclick = function () {
+    var b = this, el = $('msgVenta');
+    var nombre = $('vNombre').value.trim(), mesa = $('vMesa').value.trim();
+    var consumo = [pintarPedido(false), $('vOtro').value.trim()].filter(Boolean).join(' + ');
+    var monto = $('vMonto').value.trim(), personas = $('vPersonas').value.trim();
+    if (!nombre) return msg(el, 'Escribe tu nombre.', 'err');
+    if (!mesa) return msg(el, 'Escribe el número de mesa.', 'err');
+    if (!consumo) return msg(el, 'Toca las bebidas o escribe qué están consumiendo.', 'err');
+    if (!(Number(monto) > 0)) return msg(el, 'Escribe cuánto es ($).', 'err');
+    if (!confirm('¿Guardar?\n\nMesa ' + mesa + '\n' + consumo + '\n' + dinero(monto) + (personas ? '\n' + personas + ' personas' : '') + '\n\nDespués no se puede cambiar.')) return;
+    localStorage.setItem('nombreMesera', nombre);
+    b.disabled = true; msg(el, 'Guardando…', 'ok');
+    llamar('agregarVenta', [CLAVE, { mesera: nombre, mesa: mesa, consumo: consumo, monto: monto, personas: personas, notas: $('vNotas').value.trim() }])
+      .then(function () {
+        PEDIDO = {}; ['vMesa', 'vOtro', 'vMonto', 'vPersonas', 'vNotas'].forEach(function (i) { $(i).value = ''; });
+        msg(el, '✓ Venta guardada: Mesa ' + mesa + ' · ' + dinero(monto), 'ok');
+        return cargarMesera(false).then(function () { msg(el, '✓ Venta guardada: Mesa ' + mesa + ' · ' + dinero(monto), 'ok'); });
+      }).catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
+  };
+
+  /* ---------- Manager ---------- */
+  function entrarManager(noche) {
+    ROL = 'manager';
+    $('subt').textContent = 'Managers · ventas de mesas';
+    return llamar('panelManager', [CLAVE, noche || ($('selNoche').value || '')]).then(function (d) {
+      PANEL = d; pintarManager(); if ($('vManager').classList.contains('hide')) ver('vManager');
+    }).catch(function (e) {
+      if (/clave/i.test(e.message)) { sessionStorage.removeItem('claveMg'); $('btnSoyManager').click(); msg($('msgClave'), e.message, 'err'); }
+      else alert(e.message);
+    });
+  }
+  function pintarManager() {
+    var d = PANEL;
+    $('selNoche').innerHTML = d.noches.map(function (n) {
+      return '<option value="' + n + '"' + (n === d.noche ? ' selected' : '') + '>' + fechaBonita(n) + (n === d.hoy ? ' (hoy)' : '') + '</option>';
+    }).join('');
+    var total = 0, porMesa = {}, porMesera = {};
+    d.ventas.forEach(function (v) {
+      total += v.monto;
+      var m = porMesa[v.mesa] || (porMesa[v.mesa] = { n: 0, t: 0, p: 0 }); m.n++; m.t += v.monto; m.p = Math.max(m.p, Number(v.personas) || 0);
+      var s = porMesera[v.mesera] || (porMesera[v.mesera] = { n: 0, t: 0 }); s.n++; s.t += v.monto;
+    });
+    $('tTotal').textContent = dinero(total); $('tVentas').textContent = d.ventas.length; $('tMesas').textContent = Object.keys(porMesa).length;
+    $('mgVentas').innerHTML = d.ventas.length ? d.ventas.slice().reverse().map(function (v) {
+      return '<div class="item" id="v_' + esc(v.id) + '"><div class="t"><span>Mesa ' + esc(v.mesa) + '</span><span>' + dinero(v.monto) + '</span></div>' +
+        '<div class="d">' + esc(v.consumo) + '\n' + esc(v.personas ? v.personas + ' personas · ' : '') + esc(v.mesera) + ' · ' + esc(v.hora) + (v.notas ? '\n' + esc(v.notas) : '') + (v.editado ? '\n(' + esc(v.editado) + ')' : '') + '</div>' +
+        '<div class="acc"><button type="button" class="mini sec" data-ed="' + esc(v.id) + '">✏️ Editar</button><button type="button" class="mini rojo" data-del="' + esc(v.id) + '">🗑 Borrar</button></div></div>';
+    }).join('') : '<p class="sub">No hay ventas esta noche.</p>';
+    function tabla(obj, cols) {
+      var ks = Object.keys(obj).sort(function (a, b) { return obj[b].t - obj[a].t; });
+      if (!ks.length) return '<tr><td class="sub">Sin datos</td></tr>';
+      return '<tr><th>' + cols[0] + '</th><th class="n">Ventas</th>' + (cols[1] ? '<th class="n">Pers.</th>' : '') + '<th class="n">Total</th></tr>' + ks.map(function (k) {
+        return '<tr><td>' + esc(k) + '</td><td class="n">' + obj[k].n + '</td>' + (cols[1] ? '<td class="n">' + (obj[k].p || '') + '</td>' : '') + '<td class="n"><b>' + dinero(obj[k].t) + '</b></td></tr>';
+      }).join('');
+    }
+    $('resMesa').innerHTML = tabla(porMesa, ['Mesa', true]);
+    $('resMesera').innerHTML = tabla(porMesera, ['Mesera']);
+    $('mgMesas').innerHTML = d.mesas.length ? d.mesas.map(function (m) {
+      return '<div class="item"><div class="t"><span>Mesa ' + esc(m.mesa) + '</span><span>' + esc(m.personas ? m.personas + ' pers.' : '') + '</span></div><div class="d">' +
+        esc([m.nombre, m.promo, m.pagado, m.notas].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="acc"><button type="button" class="mini sec" data-edm="' + esc(m.id) + '">✏️ Editar</button><button type="button" class="mini rojo" data-delm="' + esc(m.id) + '">🗑 Borrar</button></div></div>';
+    }).join('') : '<p class="sub">No hay mesas apartadas para esta noche.</p>';
+    $('dlBebidas').innerHTML = d.bebidas.map(function (b) { return '<option value="' + esc(b.nombre) + '">'; }).join('');
+    pintarBebidasMg(d.bebidas);
+    $('cMesera').value = d.claveMesera || '';
+    $('linkHoja').href = d.hojaUrl;
+    $('linkMeseras').textContent = location.origin + location.pathname;
+  }
+  $('selNoche').onchange = function () { entrarManager(this.value); };
+  $('btnRefrescarMg').onclick = function () { entrarManager(); };
+  $('tabs').onclick = function (e) {
+    var b = e.target.closest('[data-t]'); if (!b) return;
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); $(x.getAttribute('data-t')).classList.toggle('hide', x !== b); });
+  };
+
+  $('mgVentas').onclick = function (e) {
+    var ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+    if (del) {
+      var v = PANEL.ventas.filter(function (x) { return x.id === del.getAttribute('data-del'); })[0];
+      if (!confirm('¿Borrar la venta de la mesa ' + v.mesa + ' (' + dinero(v.monto) + ')?')) return;
+      del.disabled = true;
+      llamar('borrarVenta', [CLAVE, v.id]).then(function () { return entrarManager(); }).catch(function (er) { alert(er.message); del.disabled = false; });
+    }
+    if (ed) {
+      var w = PANEL.ventas.filter(function (x) { return x.id === ed.getAttribute('data-ed'); })[0];
+      var box = $('v_' + w.id);
+      box.innerHTML = '<label>Mesa</label><input data-f="mesa" value="' + esc(w.mesa) + '">' +
+        '<label>Consumo</label><textarea data-f="consumo">' + esc(w.consumo) + '</textarea>' +
+        '<div class="fila"><div><label>Monto ($)</label><input data-f="monto" type="number" inputmode="decimal" value="' + esc(w.monto) + '"></div>' +
+        '<div><label>Personas</label><input data-f="personas" type="number" value="' + esc(w.personas) + '"></div></div>' +
+        '<label>Mesera</label><input data-f="mesera" value="' + esc(w.mesera) + '">' +
+        '<label>Notas</label><input data-f="notas" value="' + esc(w.notas) + '">' +
+        '<div class="acc"><button type="button" class="mini" data-save="1">Guardar</button><button type="button" class="mini sec" data-cancel="1">Cancelar</button></div>';
+      box.onclick = function (ev) {
+        if (ev.target.closest('[data-cancel]')) { box.onclick = null; pintarManager(); }
+        if (ev.target.closest('[data-save]')) {
+          var o = { id: w.id };
+          Array.prototype.forEach.call(box.querySelectorAll('[data-f]'), function (i) { o[i.getAttribute('data-f')] = i.value; });
+          ev.target.disabled = true;
+          llamar('editarVenta', [CLAVE, o]).then(function () { return entrarManager(); }).catch(function (er) { alert(er.message); ev.target.disabled = false; });
+        }
+        ev.stopPropagation();
+      };
+    }
+  };
+
+  function limpiarMesa() {
+    ['mId', 'mMesa', 'mPersonas', 'mNombre', 'mPromo', 'mNotas'].forEach(function (i) { $(i).value = ''; });
+    $('mPagado').value = ''; $('mesaFormTit').textContent = 'Agregar mesa apartada'; $('btnCancelarMesa').classList.add('hide');
+  }
+  $('btnCancelarMesa').onclick = limpiarMesa;
+  $('btnGuardarMesa').onclick = function () {
+    var b = this, el = $('msgMesa');
+    var m = { id: $('mId').value, noche: PANEL.noche, mesa: $('mMesa').value.trim(), personas: $('mPersonas').value.trim(), nombre: $('mNombre').value.trim(),
+      promo: $('mPromo').value.trim(), pagado: $('mPagado').value, notas: $('mNotas').value.trim() };
+    if (!m.mesa) return msg(el, 'Escribe el número de mesa.', 'err');
+    b.disabled = true; msg(el, 'Guardando…', 'ok');
+    llamar('guardarMesa', [CLAVE, m]).then(function () { limpiarMesa(); msg(el, '✓ Mesa ' + m.mesa + ' guardada', 'ok'); return entrarManager(); })
+      .catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
+  };
+  $('mgMesas').onclick = function (e) {
+    var ed = e.target.closest('[data-edm]'), del = e.target.closest('[data-delm]');
+    var id = (ed || del || { getAttribute: function () { return ''; } }).getAttribute(ed ? 'data-edm' : 'data-delm');
+    var m = PANEL.mesas.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+    if (del) {
+      if (!confirm('¿Borrar la mesa ' + m.mesa + '?')) return;
+      llamar('borrarMesa', [CLAVE, m.id]).then(function () { return entrarManager(); }).catch(function (er) { alert(er.message); });
+    } else {
+      $('mId').value = m.id; $('mMesa').value = m.mesa; $('mPersonas').value = m.personas; $('mNombre').value = m.nombre;
+      $('mPromo').value = m.promo; $('mPagado').value = m.pagado; $('mNotas').value = m.notas;
+      $('mesaFormTit').textContent = 'Editar mesa ' + m.mesa; $('btnCancelarMesa').classList.remove('hide');
+      $('tMesasT').scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  function filaBebida(b) {
+    return '<div class="fila item" style="padding:8px;align-items:center"><input data-bn value="' + esc(b.nombre) + '" placeholder="Bebida">' +
+      '<input data-bp type="number" inputmode="decimal" value="' + esc(b.precio || '') + '" placeholder="$" style="flex:0 0 90px">' +
+      '<button type="button" class="mini rojo" data-q style="flex:none">✕</button></div>';
+  }
+  function pintarBebidasMg(lista) { $('mgBebidas').innerHTML = lista.map(filaBebida).join(''); }
+  $('mgBebidas').onclick = function (e) { var x = e.target.closest('[data-q]'); if (x) x.parentNode.remove(); };
+  $('btnAgregarBebida').onclick = function () { $('mgBebidas').insertAdjacentHTML('beforeend', filaBebida({ nombre: '', precio: '' })); $('mgBebidas').lastChild.querySelector('input').focus(); };
+  $('btnGuardarBebidas').onclick = function () {
+    var b = this, el = $('msgBebidas');
+    var lista = Array.prototype.map.call($('mgBebidas').children, function (f) {
+      return { nombre: f.querySelector('[data-bn]').value.trim(), precio: f.querySelector('[data-bp]').value.trim() };
+    }).filter(function (x) { return x.nombre; });
+    b.disabled = true; msg(el, 'Guardando…', 'ok');
+    llamar('guardarBebidas', [CLAVE, lista]).then(function () { msg(el, '✓ Lista guardada (' + lista.length + ' bebidas)', 'ok'); return entrarManager(); })
+      .catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
+  };
+  $('btnGuardarClaves').onclick = function () {
+    var b = this, el = $('msgClaves'), nm = $('cManager').value.trim(), ns = $('cMesera').value.trim();
+    b.disabled = true; msg(el, 'Guardando…', 'ok');
+    llamar('cambiarClaves', [CLAVE, nm, ns]).then(function () {
+      if (nm) { CLAVE = nm; sessionStorage.setItem('claveMg', nm); }
+      $('cManager').value = '';
+      msg(el, '✓ Claves guardadas.' + (ns ? ' Clave de meseras: ' + ns : ' Las meseras no necesitan clave.'), 'ok');
+    }).catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
+  };
+
+  inicio();
+</script>
+</body>
+</html>
