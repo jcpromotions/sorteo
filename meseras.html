@@ -32,6 +32,10 @@
   .chip{width:auto;margin:0;padding:10px 12px;font-size:14px;font-weight:700;border-radius:99px;background:#2a0d10;color:var(--text);border:1px solid var(--line)}
   .chip.on{background:var(--gold);color:#000}
   .chip b{color:inherit}
+  details.cat{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#0d0607}
+  details.cat summary{padding:12px;font-weight:800;cursor:pointer;color:#f2c75c}
+  details.cat .chips{padding:0 10px 12px}
+  .chip .cnt{display:inline-block;min-width:20px;margin-left:6px;border-radius:99px;background:#000;color:#f2c75c;padding:0 6px}
   .item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#0d0607}
   .item .t{display:flex;justify-content:space-between;gap:10px;font-weight:800}
   .item .d{color:var(--muted);font-size:14px;margin-top:4px;white-space:pre-wrap}
@@ -95,7 +99,9 @@
       <div class="chips" id="chipsMesas"></div>
       <input id="vMesa" autocomplete="off" placeholder="Número de mesa" style="margin-top:8px">
       <label>¿Qué están consumiendo? (toca para sumar)</label>
-      <div class="chips" id="chipsBebidas"></div>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--text);font-size:15px;margin:4px 0 10px;cursor:pointer">
+        <input type="checkbox" id="vRes" style="width:22px;height:22px;flex:none"> Reservación antes de las 12: botellas ★ a $250</label>
+      <div id="chipsBebidas"></div>
       <div id="pedido" class="sub" style="margin-top:8px"></div>
       <button id="btnLimpiarPedido" type="button" class="mini sec hide" style="margin-top:8px">Quitar bebidas</button>
       <label for="vOtro">Otra cosa / detalles (opcional)</label>
@@ -177,7 +183,7 @@
 
     <div class="card hide" id="tBebidas">
       <h2>Bebidas y precios</h2>
-      <p class="sub">Esta lista sale como botones en la página de las meseras.</p>
+      <p class="sub">El menú de botellas ya está fijo en la página. Aquí van las promos y cosas extra (hookah, Red Bull, etc.): salen en "Promos y otros".</p>
       <div id="mgBebidas"></div>
       <button id="btnAgregarBebida" type="button" class="sec">+ Agregar bebida</button>
       <button id="btnGuardarBebidas" type="button">GUARDAR LISTA</button>
@@ -205,7 +211,29 @@
   if (q.get('api')) API = q.get('api');
 
   var $ = function (id) { return document.getElementById(id); };
-  var ROL = '', CLAVE = '', DATOS = null, PANEL = null, PEDIDO = {};
+  var ROL = '', CLAVE = '', DATOS = null, PANEL = null, PEDIDO = {}, BEB_KEY = '';
+
+  // Menú de botellas de Villa Medusa. 1 = lleva ★ (con reservación antes de las 12 cuesta $250).
+  var MENU = [
+    ['Tequila', [['Clase Azul', 800], ['Don Julio 1942', 775], ['Don Julio 70', 425, 1], ['Don Julio Reposado', 375, 1], ['Don Julio Blanco', 325, 1],
+      ['Casamigos Reposado', 395, 1], ['Casamigos Blanco', 350, 1], ['Patrón Reposado', 350, 1], ['Patrón Silver', 300, 1], ['Teremana Reposado', 325, 1], ['Teremana Blanco', 295, 1]]],
+    ['Vodka', [['Grey Goose', 450, 1], ['Cîroc + Flavors', 400, 1], ['Belvedere', 400, 1], ["Tito's Handmade", 375, 1], ['Ketel One', 375, 1], ['Absolut', 300, 1]]],
+    ['Champagne', [['Ace of Spades Rosé', 1250], ['Dom Pérignon Rosé', 1200], ['Luc Belaire Magnum', 1000], ['Ace of Spades Brut', 900], ['Dom Pérignon Brut', 850],
+      ['Veuve Clicquot Rosé', 400, 1], ['Veuve Clicquot Yellow Label', 350, 1], ['Moët Rosé Nectar', 325, 1], ['Luc Belaire Gold', 300, 1], ['Luc Belaire Rosé', 300, 1],
+      ['Luc Belaire Luxe', 300, 1], ['Moët Imperial Brut', 275, 1]]],
+    ['Scotch', [['Johnnie Walker Blue', 850], ["Buchanan's 18", 600], ['Johnnie Walker Gold', 450, 1], ['Johnnie Walker Black', 350, 1], ["Buchanan's 12", 350, 1]]],
+    ['Cognac', [['Rémy Martin VSOP', 700], ['Hennessy VS', 450], ["D'Ussé", 450, 1]]],
+    ['Whiskey', [['Jameson', 350, 1], ['Crown Royal', 350, 1], ['Crown Royal Apple', 350, 1], ["Jack Daniel's", 325, 1]]],
+    ['Ron', [['Captain Morgan', 300, 1], ['Bacardí Gold', 250, 1], ['Havana Club', 250, 1]]],
+    ['Exclusivos', [['Louis XIII Rémy Martin', 9000], ['Macallan 25', 5500], ['Macallan 30', 15000]]]
+  ];
+  function todasBebidas() {
+    var l = [];
+    (DATOS && DATOS.bebidas || []).forEach(function (b) { l.push({ id: 'Promos y otros|' + b.nombre, cat: 'Promos y otros', nombre: b.nombre, precio: b.precio, star: false }); });
+    MENU.forEach(function (c) { c[1].forEach(function (x) { l.push({ id: c[0] + '|' + x[0], cat: c[0], nombre: x[0], precio: x[1], star: !!x[2] }); }); });
+    return l;
+  }
+  function precioDe(b) { return b.star && $('vRes').checked ? 250 : (b.precio || 0); }
 
   function llamar(fn, args) {
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -291,9 +319,8 @@
       return '<button type="button" class="chip" data-mesa="' + esc(m.mesa) + '">Mesa ' + esc(m.mesa) + (m.nombre ? ' · ' + esc(m.nombre) : '') + '</button>';
     }).join('');
     marcarMesa();
-    $('chipsBebidas').innerHTML = d.bebidas.map(function (b, i) {
-      return '<button type="button" class="chip" data-b="' + i + '">' + esc(b.nombre) + (b.precio ? ' · ' + dinero(b.precio) : '') + '</button>';
-    }).join('') || '<span class="sub">No hay bebidas en la lista. Escribe abajo lo que consumen.</span>';
+    var key = JSON.stringify(d.bebidas);
+    if (key !== BEB_KEY) { BEB_KEY = key; pintarChipsBebidas(); }
     pintarPedido();
     var yo = ($('vNombre').value || '').trim().toLowerCase();
     var vs = d.ventas.slice().reverse();
@@ -305,9 +332,27 @@
       return '<div class="item"><div class="t"><span>Mesa ' + esc(m.mesa) + '</span><span>' + esc(m.personas ? m.personas + ' pers.' : '') + '</span></div><div class="d">' +
         esc([m.nombre, m.promo, m.pagado, m.notas].filter(Boolean).join(' · ')) + '</div></div>';
     }).join('') : '<p class="sub">No hay mesas apartadas anotadas para esta noche.</p>';
-    $('listaBebidasM').innerHTML = d.bebidas.length ? '<table>' + d.bebidas.map(function (b) {
-      return '<tr><td>' + esc(b.nombre) + '</td><td class="n">' + (b.precio ? dinero(b.precio) : '') + '</td></tr>';
-    }).join('') + '</table>' : '<p class="sub">Sin lista.</p>';
+    var cat = '';
+    $('listaBebidasM').innerHTML = '<p class="sub">★ = con reservación antes de las 12 cuesta $250. 1 botella = mesa VIP.</p><table>' + todasBebidas().map(function (b) {
+      var h = b.cat !== cat ? '<tr><th colspan="2" style="color:#f2c75c;padding-top:14px">' + esc(b.cat) + '</th></tr>' : '';
+      cat = b.cat;
+      return h + '<tr><td>' + esc(b.nombre) + (b.star ? ' ★' : '') + '</td><td class="n">' + (b.precio ? dinero(b.precio) : '') + '</td></tr>';
+    }).join('') + '</table>';
+  }
+  function pintarChipsBebidas() {
+    var abiertas = {};
+    Array.prototype.forEach.call($('chipsBebidas').querySelectorAll('details[open]'), function (x) { abiertas[x.getAttribute('data-cat')] = 1; });
+    var grupos = [], porCat = {};
+    todasBebidas().forEach(function (b) {
+      if (!porCat[b.cat]) { porCat[b.cat] = []; grupos.push(b.cat); }
+      porCat[b.cat].push(b);
+    });
+    $('chipsBebidas').innerHTML = grupos.map(function (c) {
+      return '<details class="cat" data-cat="' + esc(c) + '"' + (abiertas[c] ? ' open' : '') + '><summary>' + esc(c) + '</summary><div class="chips">' +
+        porCat[c].map(function (b) {
+          return '<button type="button" class="chip" data-b="' + esc(b.id) + '">' + esc(b.nombre) + (b.star ? ' ★' : '') + ' · <span data-p>' + dinero(precioDe(b)) + '</span></button>';
+        }).join('') + '</div></details>';
+    }).join('');
   }
   function marcarMesa() {
     var v = $('vMesa').value.trim();
@@ -318,6 +363,8 @@
     $('vMesa').value = b.getAttribute('data-mesa'); marcarMesa();
     var m = DATOS.mesas.filter(function (x) { return x.mesa === b.getAttribute('data-mesa'); })[0];
     if (m && m.personas && !$('vPersonas').value) $('vPersonas').value = m.personas;
+    // Mesa apartada y todavía antes de las 12: precio de reservación (★ a $250). Se puede quitar.
+    if (m && new Date().getHours() >= 12 && !$('vRes').checked) { $('vRes').checked = true; pintarPedido(true); }
   };
   $('vMesa').oninput = marcarMesa;
   $('chipsBebidas').onclick = function (e) {
@@ -325,14 +372,20 @@
     var i = b.getAttribute('data-b'); PEDIDO[i] = (PEDIDO[i] || 0) + 1; pintarPedido(true);
   };
   $('btnLimpiarPedido').onclick = function () { PEDIDO = {}; pintarPedido(true); };
+  $('vRes').onchange = function () { pintarPedido(true); };
   function pintarPedido(cambiaMonto) {
     var partes = [], total = 0;
+    var porId = {};
+    todasBebidas().forEach(function (b) { porId[b.id] = b; });
     Object.keys(PEDIDO).forEach(function (i) {
-      var b = DATOS.bebidas[i]; if (!b || !PEDIDO[i]) return;
-      partes.push(PEDIDO[i] + ' × ' + b.nombre); total += PEDIDO[i] * (b.precio || 0);
+      var b = porId[i]; if (!b || !PEDIDO[i]) return;
+      var pr = precioDe(b);
+      partes.push(PEDIDO[i] + ' × ' + b.nombre + (b.star && pr === 250 && b.precio !== 250 ? ' (★$250)' : '')); total += PEDIDO[i] * pr;
     });
     Array.prototype.forEach.call($('chipsBebidas').querySelectorAll('[data-b]'), function (c) {
-      var n = PEDIDO[c.getAttribute('data-b')]; c.classList.toggle('on', !!n);
+      var b = porId[c.getAttribute('data-b')], n = PEDIDO[c.getAttribute('data-b')];
+      c.classList.toggle('on', !!n);
+      if (b) c.querySelector('[data-p]').innerHTML = dinero(precioDe(b)) + (n ? '<span class="cnt">' + n + '</span>' : '');
     });
     $('pedido').innerHTML = partes.length ? '<b>Pedido:</b> ' + esc(partes.join(', ')) + (total ? ' = <b>' + dinero(total) + '</b>' : '') : '';
     $('btnLimpiarPedido').classList.toggle('hide', !partes.length);
@@ -354,7 +407,7 @@
     b.disabled = true; msg(el, 'Guardando…', 'ok');
     llamar('agregarVenta', [CLAVE, { mesera: nombre, mesa: mesa, consumo: consumo, monto: monto, personas: personas, notas: $('vNotas').value.trim() }])
       .then(function () {
-        PEDIDO = {}; ['vMesa', 'vOtro', 'vMonto', 'vPersonas', 'vNotas'].forEach(function (i) { $(i).value = ''; });
+        PEDIDO = {}; $('vRes').checked = false; ['vMesa', 'vOtro', 'vMonto', 'vPersonas', 'vNotas'].forEach(function (i) { $(i).value = ''; });
         msg(el, '✓ Venta guardada: Mesa ' + mesa + ' · ' + dinero(monto), 'ok');
         return cargarMesera(false).then(function () { msg(el, '✓ Venta guardada: Mesa ' + mesa + ' · ' + dinero(monto), 'ok'); });
       }).catch(function (e) { msg(el, e.message, 'err'); }).then(function () { b.disabled = false; });
