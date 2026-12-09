@@ -172,6 +172,10 @@
   .rmop .rp{text-align:right;white-space:nowrap}
   .rmop .rp b{display:block;font-size:20px;color:#f2c75c}
   .rmop .rp s{font-size:12px;color:var(--muted)}
+  /* Idioma */
+  .lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+  .lang button{width:auto;margin:0;padding:7px 12px;font-size:13px;font-weight:800;border-radius:99px;letter-spacing:.02em;background:#2a0d10;color:var(--text);border:1px solid var(--line)}
+  .lang button.on{background:var(--silver);color:#0a0a0a;border-color:#b8862b}
 </style>
 <script>
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -187,6 +191,10 @@ fbq('track','PageView');
 <body>
 <div id="app" class="wrap">
   <header class="top">
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" id="btnES">🇪🇸 Español</button>
+      <button type="button" id="btnEN">🇺🇸 English</button>
+    </div>
     <div class="logos mini">
       <img class="logoimg jc" alt="JC Promotions" src="https://lh3.googleusercontent.com/d/18oeSmWKtB7QNBGKvp-f5NzVDix4RRzgD=w600">
       <span class="x">×</span>
@@ -198,10 +206,10 @@ fbq('track','PageView');
   <section id="vistaRegistro">
     <div class="countdown" id="countdown">
       <div class="cdnums">
-        <div><b id="cdD">--</b><span>Días</span></div><i>:</i>
-        <div><b id="cdH">--</b><span>Horas</span></div><i>:</i>
+        <div><b id="cdD">--</b><span data-en="Days">Días</span></div><i>:</i>
+        <div><b id="cdH">--</b><span data-en="Hours">Horas</span></div><i>:</i>
         <div><b id="cdM">--</b><span>Min</span></div><i>:</i>
-        <div><b id="cdS">--</b><span>Seg</span></div>
+        <div><b id="cdS">--</b><span data-en="Sec">Seg</span></div>
       </div>
       <div class="cdlbl plata" id="cdLbl">HASTA EL SORTEO</div>
     </div>
@@ -212,7 +220,7 @@ fbq('track','PageView');
     <div class="hero" id="hero"><img id="heroImg" src="flyer-noche-de-pecados.jpg" alt="Medusa · Noche de Pecados"></div>
 
     <div class="host">
-      <span class="hl">Organizado por</span>
+      <span class="hl" data-en="Hosted by">Organizado por</span>
       <div class="hostrow">
         <img src="https://lh3.googleusercontent.com/d/18oeSmWKtB7QNBGKvp-f5NzVDix4RRzgD=w600" class="jc" alt=""><div><b>JC Promotions</b><span>× Conexion Boys</span></div>
         <img src="https://lh3.googleusercontent.com/d/1k-3GUZczDbPTFaoY1Qn2pJqx8vs51UAD=w600" alt="">
@@ -222,19 +230,19 @@ fbq('track','PageView');
     <div class="estado" id="estado"></div>
 
     <div class="card" id="registro">
-      <h2 class="plata ttl">Regístrate gratis</h2>
+      <h2 class="plata ttl" data-en="Sign up for free">Regístrate gratis</h2>
       <form id="form" autocomplete="on">
-        <label for="nombre">Nombre</label>
+        <label for="nombre" data-en="First name">Nombre</label>
         <input id="nombre" name="given-name" autocomplete="given-name" required>
-        <label for="apellido">Apellido</label>
+        <label for="apellido" data-en="Last name">Apellido</label>
         <input id="apellido" name="family-name" autocomplete="family-name" required>
-        <label for="telefono">Teléfono</label>
+        <label for="telefono" data-en="Phone">Teléfono</label>
         <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" required>
-        <label for="correo">Correo</label>
+        <label for="correo" data-en="Email">Correo</label>
         <input id="correo" type="email" inputmode="email" autocomplete="email" required>
         <label class="acepto" for="acepto">
           <input id="acepto" type="checkbox" required>
-          <span>Acepto que JC Promotions y Conexion Boys guarden mis datos (nombre, teléfono y correo) y los usen para enviarme publicidad, promociones, alertas y eventos futuros por mensaje de texto, llamada o correo, incluso con mensajes automáticos. Aceptar no es requisito de compra. Puedo darme de baja cuando quiera respondiendo STOP a un mensaje o pidiéndolo por correo. Pueden aplicar tarifas de mensajes y datos. Mis datos no se venden a terceros.</span>
+          <span data-en="I agree that JC Promotions and Conexion Boys may keep my information (name, phone and email) and use it to send me advertising, promotions, alerts and future events by text message, call or email, including automated messages. Agreeing is not a condition of purchase. I can unsubscribe anytime by replying STOP to a message or asking by email. Message and data rates may apply. My information is not sold to third parties.">Acepto que JC Promotions y Conexion Boys guarden mis datos (nombre, teléfono y correo) y los usen para enviarme publicidad, promociones, alertas y eventos futuros por mensaje de texto, llamada o correo, incluso con mensajes automáticos. Aceptar no es requisito de compra. Puedo darme de baja cuando quiera respondiendo STOP a un mensaje o pidiéndolo por correo. Pueden aplicar tarifas de mensajes y datos. Mis datos no se venden a terceros.</span>
         </label>
         <button id="btnReg" type="submit">REGISTRARME</button>
       </form>
@@ -242,43 +250,43 @@ fbq('track','PageView');
     </div>
 
     <div class="card hide" id="cardMesa">
-      <h2 class="plata ttl">🍾 Reserva tu mesa</h2>
+      <h2 class="plata ttl" data-en="🍾 Reserve your table">🍾 Reserva tu mesa</h2>
       <p class="rmaviso" id="rmAviso"></p>
       <div class="rmops" id="rmOps"></div>
-      <ul class="reglas" style="margin-top:14px;font-size:13px">
+      <ul class="reglas" style="margin-top:14px;font-size:13px" data-en="<li>Even if you reserve a table, <b>each person has to sign up for the guest list</b> (above) to get free entry until 12:00 AM.</li><li>No refunds, because it is a promotion you are reserving.</li>">
         <li>Aunque apartes la mesa, <b>cada persona tiene que registrarse en la guest list</b> (arriba) para que su entrada sea gratis hasta las 12:00 a.m.</li>
         <li>No hay reembolso de dinero, porque es una promoción que estás apartando.</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2 class="plata ttl">Resumen del sorteo</h2>
-      <p class="txt" id="resumen">Regístrate gratis y entra a la guest list de Villa Medusa y al sorteo de una mesa VIP para 8 personas con botellas. Te llega un correo de confirmación para mostrar en la puerta, y el ganador se anuncia en el Instagram oficial de Villa Medusa.</p>
+      <h2 class="plata ttl" data-en="Raffle summary">Resumen del sorteo</h2>
+      <p class="txt" id="resumen" data-en="Sign up for free to get on the Villa Medusa guest list and into the raffle for a VIP table for 8 people with bottles. You get a confirmation email to show at the door, and the winner is announced on Villa Medusa's official Instagram.">Regístrate gratis y entra a la guest list de Villa Medusa y al sorteo de una mesa VIP para 8 personas con botellas. Te llega un correo de confirmación para mostrar en la puerta, y el ganador se anuncia en el Instagram oficial de Villa Medusa.</p>
     </div>
 
     <div class="card">
-      <h2 class="plata ttl">Premios</h2>
+      <h2 class="plata ttl" data-en="Prizes">Premios</h2>
       <div class="acc" id="premios"></div>
     </div>
 
     <div class="card hide" id="cardGanadores">
-      <h2 class="plata ttl">🏆 Ganadores de la semana pasada</h2>
+      <h2 class="plata ttl" data-en="🏆 Last week's winners">🏆 Ganadores de la semana pasada</h2>
       <div class="carrusel" id="listaGanadoresPub"></div>
     </div>
 
     <div class="card" id="cardProximos">
-      <h2 class="plata ttl">❓ Próximos ganadores este sábado</h2>
-      <p class="sub" style="margin-bottom:12px">¿Quién será? Regístrate y puedes ser tú.</p>
+      <h2 class="plata ttl" data-en="❓ Next winners this Saturday">❓ Próximos ganadores este sábado</h2>
+      <p class="sub" style="margin-bottom:12px" data-en="Who will it be? Sign up and it could be you.">¿Quién será? Regístrate y puedes ser tú.</p>
       <div class="carrusel">
-        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi"><span class="gb">1er lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
-        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi"><span class="gb">2do lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
-        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi"><span class="gb">3er lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
+        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi" data-en="<span class=&quot;gb&quot;>1st place</span><div class=&quot;gn&quot;>Who will it be?</div><div class=&quot;gp&quot;>This Saturday</div>"><span class="gb">1er lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
+        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi" data-en="<span class=&quot;gb&quot;>2nd place</span><div class=&quot;gn&quot;>Who will it be?</div><div class=&quot;gp&quot;>This Saturday</div>"><span class="gb">2do lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
+        <div class="gcard prox"><div class="ph"><span class="qm">?</span></div><div class="gi" data-en="<span class=&quot;gb&quot;>3rd place</span><div class=&quot;gn&quot;>Who will it be?</div><div class=&quot;gp&quot;>This Saturday</div>"><span class="gb">3er lugar</span><div class="gn">¿Quién será?</div><div class="gp">Este sábado</div></div></div>
       </div>
     </div>
 
     <div class="card">
-      <h2 class="plata ttl">Reglas</h2>
-      <ul class="reglas">
+      <h2 class="plata ttl" data-en="Rules">Reglas</h2>
+      <ul class="reglas" data-en="<li>You must be 21 or older.</li><li>Signing up is free and is once per person each week.</li><li>Sign up before 9:00 PM. With the guest list, entry is free until 12:00 AM.</li><li>When you sign up you get on the guest list and into the raffle (if the raffle is still open).</li><li>Winners of previous raffles do not enter again.</li><li>The winner is announced on Villa Medusa's official Instagram.</li><li>Show your confirmation email at the door.</li>">
         <li>Debes tener 21 años o más.</li>
         <li>El registro es gratis y es una vez por persona cada semana.</li>
         <li>Regístrate antes de las 9:00 p.m. Con tu registro en la guest list la entrada es gratis hasta las 12:00 a.m.</li>
@@ -438,7 +446,7 @@ fbq('track','PageView');
   </section>
 </div>
 
-<div class="lb hide" id="lb" onclick="this.classList.add('hide')"><img id="lbImg" alt=""><button type="button">Cerrar ✕</button></div>
+<div class="lb hide" id="lb" onclick="this.classList.add('hide')"><img id="lbImg" alt=""><button type="button" data-en="Close ✕">Cerrar ✕</button></div>
 <div class="sticky" id="sticky"><button id="btnSticky" type="button">REGISTRARME GRATIS</button></div>
 
 <script>
@@ -463,9 +471,74 @@ fbq('track','PageView');
       throw new Error(e && e.message && e.message.indexOf('No se pudo') === 0 ? e.message : 'No se pudo conectar. Revisa tu internet e intenta de nuevo.');
     });
   }
-  function mostrar(el, texto, tipo) { el.textContent = texto; el.className = 'msg ' + tipo; }
+  function mostrar(el, texto, tipo) { el.setAttribute('data-raw', texto); el.textContent = trMsg(texto); el.className = 'msg ' + tipo; }
   function dinero(v) { return '$' + Number(v || 0).toLocaleString('en-US'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
+  // ---------- Idioma (Español / English) ----------
+  // Los textos fijos en inglés están en el atributo data-en de cada elemento; los que cambian, con T('español', 'english').
+  var LANG = 'es';
+  try {
+    var qLang = new URLSearchParams(location.search).get('lang');
+    LANG = (qLang === 'en' || qLang === 'es') ? qLang : (localStorage.getItem('lang') === 'en' ? 'en' : 'es');
+  } catch (e) {}
+  function T(es, en) { return LANG === 'en' ? en : es; }
+  // "Sorteo #4 12-12" -> "Raffle #4 12-12"
+  function trEvento(e) { return LANG === 'en' ? String(e || '').replace(/^Sorteo\b/i, 'Raffle') : (e || ''); }
+  // Detalles de premios que vienen de la hoja (VIP para 8 personas · 1 botella de champán ...)
+  function trDet(t) {
+    if (LANG !== 'en') return t;
+    return String(t || '')
+      .replace(/VIP para (\d+) personas/gi, 'VIP for $1 people')
+      .replace(/champ[aá]n|champaña/gi, 'champagne')
+      .replace(/botellas? premium/gi, function (m) { return /s /i.test(m) ? 'premium bottles' : 'premium bottle'; })
+      .replace(/botellas de/gi, 'bottles of').replace(/botella de/gi, 'bottle of')
+      .replace(/botellas/gi, 'bottles').replace(/botella/gi, 'bottle')
+      .replace(/\bmesa\b/gi, 'table').replace(/\bcon\b/gi, 'with').replace(/ y /g, ' and ')
+      .replace(/en consumo/gi, 'in drinks').replace(/\bpara\b/gi, 'for').replace(/personas/gi, 'people');
+  }
+  // Mensajes que manda el servidor (Apps Script) en español
+  var MSG_EN = [
+    [/Ya estabas registrado para (.+?)\. ¡Te esperamos!/, function (m, e) { return 'You were already signed up for ' + trEvento(e) + '. See you there!'; }],
+    [/¡Listo! Estás en la guest list y participando en el sorteo\./, 'Done! You are on the guest list and entered in the raffle.'],
+    [/¡Listo! Estás en la guest list\. \(Como ya ganaste un sorteo anterior, no participas de nuevo\.\)/, 'Done! You are on the guest list. (Since you already won a previous raffle, you are not entered again.)'],
+    [/¡Listo! Estás en la guest list\. El sorteo ya cerró, así que esta vez no participas\./, "Done! You are on the guest list. The raffle is already closed, so you are not entered this time."],
+    [/Te enviamos un correo de confirmación a (\S+?)\. Muéstralo en la puerta\./, 'We sent a confirmation email to $1 (in Spanish). Show it at the door.'],
+    [/Escribe tu nombre y apellido\./, 'Enter your first and last name.'],
+    [/El nombre y apellido no pueden llevar números\./, 'First and last name cannot have numbers.'],
+    [/Escribe un teléfono válido \(10 dígitos\)\./, 'Enter a valid phone number (10 digits).'],
+    [/Escribe un correo válido\./, 'Enter a valid email.'],
+    [/Para registrarte debes aceptar el uso de tus datos para publicidad \(marca la casilla\)\./, 'To sign up you must agree to the use of your information for advertising (check the box).'],
+    [/El registro para este evento ya cerró\./, 'Registration for this event is closed.'],
+    [/No se pudo conectar\. Revisa tu internet e intenta de nuevo\./, 'Could not connect. Check your internet and try again.'],
+    [/No se pudo conectar\. Intenta de nuevo\./, 'Could not connect. Try again.'],
+    [/Enlace no válido\./, 'Invalid link.']
+  ];
+  function trMsg(t) {
+    if (LANG !== 'en') return t;
+    t = String(t || '');
+    MSG_EN.forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return t;
+  }
+  function aplicarIdioma() {
+    document.documentElement.lang = LANG;
+    document.title = T('Sorteo Villa Medusa', 'Villa Medusa Raffle');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+      if (!el.hasAttribute('data-es')) el.setAttribute('data-es', el.innerHTML);
+      el.innerHTML = LANG === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-es');
+    });
+    $('btnES').classList.toggle('on', LANG === 'es'); $('btnEN').classList.toggle('on', LANG === 'en');
+    // Volver a pintar lo que cambia (si ya llegó la información)
+    if (INFO) { pintarInfo(INFO); pintarMesasPublico(); } else { $('titular').textContent = T('Cargando…', 'Loading…'); textoBotones(); }
+    if (ULTIMOS_GAN) pintarGanadores(ULTIMOS_GAN);
+    tick();
+    var m = $('msg'); if (m.className.indexOf('ok') > 0 || m.className.indexOf('err') > 0) m.textContent = trMsg(m.getAttribute('data-raw') || m.textContent);
+  }
+  function ponerIdioma(l) {
+    LANG = l;
+    try { localStorage.setItem('lang', l); } catch (e) {}
+    aplicarIdioma();
+  }
 
   var CIERRE = null;
   function dos(n) { return (n < 10 ? '0' : '') + n; }
@@ -474,9 +547,10 @@ fbq('track','PageView');
     var ms = CIERRE - Date.now();
     if (ms <= 0) {
       $('cdD').textContent = $('cdH').textContent = $('cdM').textContent = $('cdS').textContent = '00';
-      $('cdLbl').textContent = 'SORTEO FINALIZADO';
+      $('cdLbl').textContent = T('SORTEO FINALIZADO', 'RAFFLE CLOSED');
       return;
     }
+    $('cdLbl').textContent = T('HASTA EL SORTEO', 'UNTIL THE RAFFLE');
     var s = Math.floor(ms / 1000);
     $('cdD').textContent = dos(Math.floor(s / 86400)); $('cdH').textContent = dos(Math.floor(s % 86400 / 3600));
     $('cdM').textContent = dos(Math.floor(s % 3600 / 60)); $('cdS').textContent = dos(s % 60);
@@ -493,24 +567,35 @@ fbq('track','PageView');
     if (!CIERRE) $('countdown').classList.add('hide');
     tick();
     var d1 = info.premios[0] ? detalles(info.premios[0])[0] : '';
-    $('titular').textContent = info.sorteoAbierto ? ('Gana ' + (d1 || 'un premio') + ' en ' + info.lugar) : '¡Ya tenemos ganadores!';
-        $('estado').innerHTML =
-      '<span class="pill">Sorteo: <b>' + (info.sorteoAbierto ? 'abierto' : 'cerrado') + '</b>' +
-        (info.cierreSorteoTexto ? ' · cierra ' + esc(info.cierreSorteoTexto) : '') + '</span>' +
-      '<span class="pill">Guest list: <b>' + (info.guestListAbierta ? 'abierta' : 'cerrada') + '</b>' +
-        (info.cierreGuestListTexto ? ' · registro hasta ' + esc(info.cierreGuestListTexto) : '') + '</span>' +
-      (info.entradaHasta ? '<span class="pill">Con la guest list la entrada es <b>gratis hasta las ' + esc(info.entradaHasta) + '</b></span>' : '');
-    var LUGARES = ['1er lugar', '2do lugar', '3er lugar'];
+    $('evento').textContent = trEvento(info.evento);
+    $('titular').textContent = info.sorteoAbierto
+      ? T('Gana ' + (d1 || 'un premio') + ' en ' + info.lugar, 'Win ' + (d1 ? trDet(d1) : 'a prize') + ' at ' + info.lugar)
+      : T('¡Ya tenemos ganadores!', 'We have winners!');
+    // En inglés la fecha sale como "Dec 12, 6:00 PM" (la del servidor viene como 12/12 6:00 PM, día/mes)
+    function fechaEN(ms, txt) { return ms ? new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }) : txt; }
+    var cs = T(info.cierreSorteoTexto, fechaEN(info.cierreSorteo, info.cierreSorteoTexto));
+    var cg = T(info.cierreGuestListTexto, fechaEN(info.cierreGuestList, info.cierreGuestListTexto));
+    var entrada = T(info.entradaHasta, String(info.entradaHasta || '').replace(/a\.\s?m\./i, 'AM').replace(/p\.\s?m\./i, 'PM'));
+    $('estado').innerHTML =
+      '<span class="pill">' + T('Sorteo', 'Raffle') + ': <b>' + (info.sorteoAbierto ? T('abierto', 'open') : T('cerrado', 'closed')) + '</b>' +
+        (cs ? T(' · cierra ', ' · closes ') + esc(cs) : '') + '</span>' +
+      '<span class="pill">Guest list: <b>' + (info.guestListAbierta ? T('abierta', 'open') : T('cerrada', 'closed')) + '</b>' +
+        (cg ? T(' · registro hasta ', ' · sign up by ') + esc(cg) : '') + '</span>' +
+      (info.entradaHasta ? '<span class="pill">' + T('Con la guest list la entrada es <b>gratis hasta las ', 'With the guest list, entry is <b>free until ') + esc(entrada) + '</b></span>' : '');
+    var LUGARES = LANG === 'en' ? ['1st place', '2nd place', '3rd place'] : ['1er lugar', '2do lugar', '3er lugar'];
     $('premios').innerHTML = info.premios.map(function (p, i) {
       var det = detalles(p);
       return '<details' + (i === 0 ? ' open' : '') + '><summary><span class="lugar">' + (i + 1) + '</span><b>' +
-        (LUGARES[i] || (i + 1) + 'º lugar') + '</b><span class="chev">▾</span></summary>' +
-        '<ul>' + (det.length ? det : [p.nombre]).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+        (LUGARES[i] || (i + 1) + T('º lugar', 'th place')) + '</b><span class="chev">▾</span></summary>' +
+        '<ul>' + (det.length ? det : [p.nombre]).map(function (t) { return '<li>' + esc(trDet(t)) + '</li>'; }).join('') + '</ul></details>';
     }).join('');
-    if (!info.guestListAbierta) {
-      $('btnReg').disabled = true; $('btnReg').textContent = 'REGISTRO CERRADO';
-      $('btnSticky').textContent = 'VER GANADORES';
-    }
+    textoBotones();
+  }
+  function textoBotones() {
+    var cerrado = INFO && !INFO.guestListAbierta;
+    if (cerrado) $('btnReg').disabled = true;
+    if (!$('btnReg').disabled || cerrado) $('btnReg').textContent = cerrado ? T('REGISTRO CERRADO', 'REGISTRATION CLOSED') : T('REGISTRARME', 'SIGN UP');
+    $('btnSticky').textContent = cerrado ? T('VER GANADORES', 'SEE WINNERS') : T('REGISTRARME GRATIS', 'SIGN UP FREE');
   }
 
   // ---------- Botón fijo ----------
@@ -534,7 +619,7 @@ fbq('track','PageView');
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var b = $('btnReg'); b.disabled = true; b.textContent = 'ENVIANDO…';
+    var b = $('btnReg'); b.disabled = true; b.textContent = T('ENVIANDO…', 'SENDING…');
     llamar('registrar', [{ nombre: $('nombre').value, apellido: $('apellido').value,
       telefono: $('telefono').value, correo: $('correo').value, acepta: $('acepto').checked }])
       .then(function (r) {
@@ -542,18 +627,18 @@ fbq('track','PageView');
         mostrar($('msg'), r.mensaje, 'ok'); $('form').reset();
       })
       .catch(function (err) { mostrar($('msg'), err.message, 'err'); })
-      .finally(function () { b.disabled = false; b.textContent = 'REGISTRARME'; });
+      .finally(function () { b.disabled = false; b.textContent = T('REGISTRARME', 'SIGN UP'); });
   });
 
   // ---------- Reservar mesa (público) ----------
   // Las promos y precios están aquí. Hasta la hora de cierre de la guest list (9 PM) salen las promos;
   // después solo sale la mesa con consumo mínimo. El pago es con los links de Square.
   var PROMOS_MESA = [
-    { nombre: 'Celebra tu Pecado', detalle: 'VIP con botella gratis: cumpleaños, despedidas de soltero, celebraciones de divorcio', precio: 0, antes9: true },
-    { nombre: 'Cómplices del Pecado', detalle: 'VIP con botella de champán gratis para grupos de 6 mujeres', precio: 0, antes9: true },
-    { nombre: 'La Tentación', detalle: 'Botella de tequila o vodka', precio: 120, antes9: true, link: 'https://square.link/u/sJQ3D81s' },
-    { nombre: 'Pecado Premium', detalle: "Botella premium: Buchanan's, Black Label o Grey Goose", precio: 250, antes9: true, link: 'https://square.link/u/FqK9yD05' },
-    { nombre: 'Mesa', detalle: 'Consumo mínimo de $250. Pídela al llegar al club.', precio: 250, antes9: false }
+    { nombre: 'Celebra tu Pecado', detalle: 'VIP con botella gratis: cumpleaños, despedidas de soltero, celebraciones de divorcio', detalleEN: 'VIP with a free bottle: birthdays, bachelor/bachelorette parties, divorce celebrations', precio: 0, antes9: true },
+    { nombre: 'Cómplices del Pecado', detalle: 'VIP con botella de champán gratis para grupos de 6 mujeres', detalleEN: 'VIP with a free bottle of champagne for groups of 6 women', precio: 0, antes9: true },
+    { nombre: 'La Tentación', detalle: 'Botella de tequila o vodka', detalleEN: 'Bottle of tequila or vodka', precio: 120, antes9: true, link: 'https://square.link/u/sJQ3D81s' },
+    { nombre: 'Pecado Premium', detalle: "Botella premium: Buchanan's, Black Label o Grey Goose", detalleEN: "Premium bottle: Buchanan's, Black Label or Grey Goose", precio: 250, antes9: true, link: 'https://square.link/u/FqK9yD05' },
+    { nombre: 'Mesa', nombreEN: 'Table', detalle: 'Consumo mínimo de $250. Pídela al llegar al club.', detalleEN: 'Minimum spend of $250. Ask for it when you arrive at the club.', precio: 250, antes9: false }
   ];
   var rmTimer = null;
   function pintarMesasPublico() {
@@ -565,15 +650,17 @@ fbq('track','PageView');
     var hora = new Date(cierre).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
     $('rmAviso').className = 'rmaviso' + (preventa ? '' : ' normal');
     $('rmAviso').textContent = preventa
-      ? '🔥 Promos de PREVENTA hasta las ' + hora + '. Después solo hay mesa con consumo mínimo de $250.'
-      : 'La preventa ya terminó. Puedes pedir tu mesa con consumo mínimo de $250 al llegar al club.';
+      ? T('🔥 Promos de PREVENTA hasta las ' + hora + '. Después solo hay mesa con consumo mínimo de $250.',
+          '🔥 PRE-SALE promos until ' + hora + '. After that, only tables with a $250 minimum spend.')
+      : T('La preventa ya terminó. Puedes pedir tu mesa con consumo mínimo de $250 al llegar al club.',
+          'Pre-sale is over. You can ask for a table with a $250 minimum spend when you arrive at the club.');
     $('rmOps').innerHTML = PROMOS_MESA.filter(function (p) { return p.antes9 === preventa; }).map(function (p) {
       var accion = p.link
-        ? '<a href="' + p.link + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">RESERVAR Y PAGAR ' + dinero(p.precio) + '</button></a>'
-        : (p.precio === 0 ? '<div class="sub" style="margin-top:8px">Regístrate en la guest list y avísale al staff al llegar.</div>' : '');
+        ? '<a href="' + p.link + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('RESERVAR Y PAGAR ', 'RESERVE & PAY ') + dinero(p.precio) + '</button></a>'
+        : (p.precio === 0 ? '<div class="sub" style="margin-top:8px">' + T('Regístrate en la guest list y avísale al staff al llegar.', 'Sign up for the guest list and let the staff know when you arrive.') + '</div>' : '');
       return '<div class="rmop" style="display:block;cursor:default"><div style="display:flex;align-items:center;gap:12px">' +
-        '<span class="rn"><b>' + esc(p.nombre) + '</b><span>' + esc(p.detalle) + '</span></span>' +
-        '<span class="rp"><b>' + (p.precio === 0 ? 'GRATIS' : dinero(p.precio)) + '</b>' + (p.antes9 && p.precio > 0 ? '<span style="font-size:11px;color:var(--muted)">preventa</span>' : '') + '</span>' +
+        '<span class="rn"><b>' + esc(T(p.nombre, p.nombreEN || p.nombre)) + '</b><span>' + esc(T(p.detalle, p.detalleEN || p.detalle)) + '</span></span>' +
+        '<span class="rp"><b>' + (p.precio === 0 ? T('GRATIS', 'FREE') : dinero(p.precio)) + '</b>' + (p.antes9 && p.precio > 0 ? '<span style="font-size:11px;color:var(--muted)">' + T('preventa', 'pre-sale') + '</span>' : '') + '</span>' +
         '</div>' + accion + '</div>';
     }).join('');
     $('cardMesa').classList.remove('hide');
@@ -944,10 +1031,10 @@ fbq('track','PageView');
   // ---------- Ganadores públicos ----------
   function lugarCorto(premio, i) {
     var t = String(premio || '').toLowerCase();
-    if (t.indexOf('primer') >= 0 || t.indexOf('1') === 0) return '1er';
-    if (t.indexOf('segundo') >= 0 || t.indexOf('2') === 0) return '2do';
-    if (t.indexOf('tercer') >= 0 || t.indexOf('3') === 0) return '3er';
-    return (i + 1) + 'º';
+    if (t.indexOf('primer') >= 0 || t.indexOf('1') === 0) return T('1er lugar', '1st place');
+    if (t.indexOf('segundo') >= 0 || t.indexOf('2') === 0) return T('2do lugar', '2nd place');
+    if (t.indexOf('tercer') >= 0 || t.indexOf('3') === 0) return T('3er lugar', '3rd place');
+    return (i + 1) + T('º lugar', 'th place');
   }
   // Flyers de los ganadores (archivos en la carpeta ganadores/ del repo)
   var FOTOS = {
@@ -958,26 +1045,31 @@ fbq('track','PageView');
   function fotoDe(n) { return FOTOS[String(n || '').toLowerCase().trim()] || ''; }
   function abrirFoto(src) { $('lbImg').src = src; $('lb').classList.remove('hide'); }
   function iniciales(n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join(''); }
+  var ULTIMOS_GAN = null;
   function pintarGanadores(r) {
+    ULTIMOS_GAN = r;
     var lista = (r && r.ganadores) || [];
     if (!lista.length) return;
     $('listaGanadoresPub').innerHTML = lista.map(function (g, i) {
-      return '<div class="gcard"><div class="ph">' + (fotoDe(g.nombre) ? '<img loading="lazy" alt="Flyer de ' + esc(g.nombre) + '" src="' + fotoDe(g.nombre) + '-mini.jpg" onclick="abrirFoto(\'' + fotoDe(g.nombre) + '.jpg\')">' : '<div class="ini">' + esc(iniciales(g.nombre)) + '</div>') +
-        '</div><div class="gi"><span class="gb">' + lugarCorto(g.premio, i) + ' lugar</span><div class="gn">' + esc(g.nombre) +
-        '</div><div class="gp">' + esc(g.evento) + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div></div></div>';
+      return '<div class="gcard"><div class="ph">' + (fotoDe(g.nombre) ? '<img loading="lazy" alt="Flyer ' + esc(g.nombre) + '" src="' + fotoDe(g.nombre) + '-mini.jpg" onclick="abrirFoto(\'' + fotoDe(g.nombre) + '.jpg\')">' : '<div class="ini">' + esc(iniciales(g.nombre)) + '</div>') +
+        '</div><div class="gi"><span class="gb">' + lugarCorto(g.premio, i) + '</span><div class="gn">' + esc(g.nombre) +
+        '</div><div class="gp">' + esc(trEvento(g.evento)) + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div></div></div>';
     }).join('');
     $('cardGanadores').classList.remove('hide');
   }
 
   // ---------- Inicio ----------
+  $('btnES').onclick = function () { ponerIdioma('es'); };
+  $('btnEN').onclick = function () { ponerIdioma('en'); };
+  aplicarIdioma();
   (function () {
     var q = new URLSearchParams(location.search);
     if (!q.get('baja')) return;
     var reg = $('registro');
-    reg.innerHTML = '<h2 class="plata ttl">Darse de baja</h2><div id="msgBaja" class="msg ok" style="display:block">Procesando…</div>';
+    reg.innerHTML = '<h2 class="plata ttl">' + T('Darse de baja', 'Unsubscribe') + '</h2><div id="msgBaja" class="msg ok" style="display:block">' + T('Procesando…', 'Processing…') + '</div>';
     reg.scrollIntoView();
     llamar('darseDeBaja', [q.get('baja'), q.get('t')])
-      .then(function () { mostrar($('msgBaja'), 'Listo. Ya no te vamos a mandar más correos de publicidad.', 'ok'); })
+      .then(function () { mostrar($('msgBaja'), T('Listo. Ya no te vamos a mandar más correos de publicidad.', 'Done. We will not send you any more advertising emails.'), 'ok'); })
       .catch(function (e) { mostrar($('msgBaja'), e.message, 'err'); });
   })();
   llamar('ganadoresPublicos').then(pintarGanadores).catch(function () {});
