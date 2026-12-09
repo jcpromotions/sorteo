@@ -274,7 +274,7 @@ fbq('track','PageView');
 
     <div class="card" id="cardBotellas">
       <h2 class="plata ttl" data-en="🍾 Bottle menu">🍾 Menú de botellas</h2>
-      <p class="sub" style="margin-bottom:12px" data-en="Buy your bottle now and arrive with your VIP table ready. Prices do not include 20% service and tax.">Compra tu botella antes de llegar y tu mesa VIP te espera. Los precios no incluyen 20% de servicio ni tax.</p>
+      <p class="sub" style="margin-bottom:12px" data-en="Buy your bottle now and arrive with your VIP table ready. Prices do not include tax.">Compra tu botella antes de llegar y tu mesa VIP te espera. Los precios no incluyen tax.</p>
       <div class="bmtop">
         <div data-en="<b>1 Bottle</b><span>= your VIP table</span>"><b>1 Botella</b><span>= tu mesa VIP</span></div>
         <div data-en="<b>$250 ★</b><span>With reservation, every ★ bottle before midnight</span>"><b>$250 ★</b><span>Con reservación, toda botella ★ antes de las 12</span></div>
@@ -704,8 +704,8 @@ fbq('track','PageView');
   // ---------- Menú de botellas (público) ----------
   // Igual que en meseras.html. 1 = lleva ★ (con reservación antes de las 12 cuesta $250).
   // Pago con Square:
-  //  - LINK_RESERVA: un solo link de $320.94 ($250 + 20% + tax) para CUALQUIER botella ★ antes de las 12.
-  //  - LINKS_BOTELLA: un link por botella con su precio completo del menú + 20% + tax (sirve a cualquier hora).
+  //  - LINK_RESERVA: un solo link de $270.94 ($250 + tax) para CUALQUIER botella ★ antes de las 12.
+  //  - LINKS_BOTELLA: un link por botella con su precio completo del menú + tax (sirve a cualquier hora).
   // En cada link de Square activar "Enable customer notes". Si una botella no tiene link (''), sale sin botón.
   var LINK_RESERVA = '';
   var LINKS_BOTELLA = {
@@ -757,8 +757,8 @@ fbq('track','PageView');
     "Macallan 25": '',
     "Macallan 30": ''
   };
-  // Los precios del menú NO incluyen el servicio de las meseras ni el tax. El link de Square cobra el TOTAL.
-  var SERVICIO = 0.20;   // 20% para las meseras
+  // Los precios del menú NO incluyen el tax. El link de Square cobra el TOTAL.
+  var SERVICIO = 0;      // servicio de meseras (0 = no se cobra en línea; 0.20 = 20%)
   var TAX = 0.08375;     // sales tax de Las Vegas (Clark County)
   function bmTotal(pr) { return Math.round(pr * Math.round((1 + SERVICIO + TAX) * 100000) / 1000) / 100; } // medio centavo redondea hacia arriba
   function dinero2(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -798,7 +798,7 @@ fbq('track','PageView');
       (c.res ? '<div class="sub" style="margin-top:4px;color:#f2c75c">' + T('Precio de reservación ★: llega antes de las 12:00 a.m.', '★ reservation price: arrive before 12:00 AM.') + '</div>' : '') +
       '<div style="max-width:300px;margin:8px auto 0;text-align:left">' +
         fila(T('Botella', 'Bottle'), dinero2(pr)) +
-        fila(T('Servicio meseras ' + Math.round(SERVICIO * 100) + '%', 'Service ' + Math.round(SERVICIO * 100) + '%'), dinero2(serv)) +
+        (SERVICIO ? fila(T('Servicio meseras ' + Math.round(SERVICIO * 100) + '%', 'Service ' + Math.round(SERVICIO * 100) + '%'), dinero2(serv)) : '') +
         fila('Tax ' + (TAX * 100).toFixed(3).replace(/0+$/, '') + '%', dinero2(tax)) +
         '<div style="display:flex;justify-content:space-between;font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><span style="color:#f2c75c">' + dinero2(tot) + '</span></div>' +
       '</div>' +
