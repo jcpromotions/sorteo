@@ -172,6 +172,18 @@
   .rmop .rp{text-align:right;white-space:nowrap}
   .rmop .rp b{display:block;font-size:20px;color:#f2c75c}
   .rmop .rp s{font-size:12px;color:var(--muted)}
+  .bmtop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .bmtop div{border:1px solid #6b5420;border-radius:12px;padding:10px 8px;text-align:center;background:#0d0607}
+  .bmtop b{display:block;font-size:22px;color:#f2c75c;font-family:Georgia,serif}
+  .bmtop span{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .bmcat{font-family:Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#f2c75c;font-size:15px;border-bottom:1px solid #6b5420;padding-bottom:4px;margin:16px 0 4px}
+  .bmrow{display:flex;align-items:baseline;gap:6px;font-size:14.5px;padding:4px 0}
+  .bmrow .dots{flex:1;border-bottom:1px dotted #4a3a3a;transform:translateY(-4px)}
+  .bmrow .st{color:#f2c75c}
+  .bmrow .pr{font-weight:800;white-space:nowrap}
+  .bmrow .pr s{color:var(--muted);font-weight:400;font-size:12px;margin-right:4px}
+  .bmrow .pr em{font-style:normal;color:#f2c75c}
+  .bmbuy{border:1px dashed #f2c75c;border-radius:12px;padding:12px;margin:4px 0 6px;text-align:center}
   /* Idioma */
   .lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
   .lang button{width:auto;margin:0;padding:7px 12px;font-size:13px;font-weight:800;border-radius:99px;letter-spacing:.02em;background:#2a0d10;color:var(--text);border:1px solid var(--line)}
@@ -256,6 +268,24 @@ fbq('track','PageView');
       <ul class="reglas" style="margin-top:14px;font-size:13px" data-en="<li>Even if you reserve a table, <b>each person has to sign up for the guest list</b> (above) to get free entry until 12:00 AM.</li><li>No refunds, because it is a promotion you are reserving.</li>">
         <li>Aunque apartes la mesa, <b>cada persona tiene que registrarse en la guest list</b> (arriba) para que su entrada sea gratis hasta las 12:00 a.m.</li>
         <li>No hay reembolso de dinero, porque es una promoción que estás apartando.</li>
+      </ul>
+    </div>
+
+    <div class="card" id="cardBotellas">
+      <h2 class="plata ttl" data-en="🍾 Bottle menu">🍾 Menú de botellas</h2>
+      <p class="sub" style="margin-bottom:12px" data-en="Buy your bottle now and arrive with your VIP table ready.">Compra tu botella antes de llegar y tu mesa VIP te espera.</p>
+      <div class="bmtop">
+        <div data-en="<b>1 Bottle</b><span>= your VIP table</span>"><b>1 Botella</b><span>= tu mesa VIP</span></div>
+        <div data-en="<b>$250 ★</b><span>With reservation, every ★ bottle before midnight</span>"><b>$250 ★</b><span>Con reservación, toda botella ★ antes de las 12</span></div>
+      </div>
+      <div class="bmbuy" id="bmBuy"></div>
+      <div id="bmLista"></div>
+      <ul class="reglas" style="margin-top:14px;font-size:13px" data-en="<li>Show your Square receipt at the door and <b>choose your bottle at the club</b>.</li><li>The $250 price for ★ bottles is valid if you arrive <b>before 12:00 AM</b>.</li><li>Bottles without ★: your $250 counts toward the bottle and you pay the rest at the club.</li><li>Each person still has to sign up for the guest list (above) for free entry until 12:00 AM.</li><li>No refunds.</li>">
+        <li>Enseña tu recibo de Square en la puerta y <b>escoge tu botella en el club</b>.</li>
+        <li>El precio de $250 en botellas ★ vale si llegas <b>antes de las 12:00 a.m.</b></li>
+        <li>Botellas sin ★: tus $250 cuentan para la botella y pagas la diferencia en el club.</li>
+        <li>Cada persona igual tiene que registrarse en la guest list (arriba) para entrar gratis hasta las 12:00 a.m.</li>
+        <li>No hay reembolso de dinero.</li>
       </ul>
     </div>
 
@@ -529,6 +559,7 @@ fbq('track','PageView');
     });
     $('btnES').classList.toggle('on', LANG === 'es'); $('btnEN').classList.toggle('on', LANG === 'en');
     // Volver a pintar lo que cambia (si ya llegó la información)
+    pintarBotellas();
     if (INFO) { pintarInfo(INFO); pintarMesasPublico(); } else { $('titular').textContent = T('Cargando…', 'Loading…'); textoBotones(); }
     if (ULTIMOS_GAN) pintarGanadores(ULTIMOS_GAN);
     tick();
@@ -668,6 +699,44 @@ fbq('track','PageView');
     var prox = preventa ? cierre - ahora + 1000 : cierre + 10 * 3600 * 1000 - ahora + 1000;
     if (prox > 0 && prox < 864e5) rmTimer = setTimeout(pintarMesasPublico, prox);
   }
+
+
+  // ---------- Menú de botellas (público) ----------
+  // Igual que en meseras.html. 1 = lleva ★ (con reservación antes de las 12 cuesta $250).
+  // El pago es UN solo link de Square de $250 (el cliente puede cambiar la cantidad). La botella se escoge en el club.
+  var LINK_BOTELLA = '';
+  var MENU_BOTELLAS = [
+    ['Tequila', [['Clase Azul', 800], ['Don Julio 1942', 775], ['Don Julio 70', 425, 1], ['Don Julio Reposado', 375, 1], ['Don Julio Blanco', 325, 1],
+      ['Casamigos Reposado', 395, 1], ['Casamigos Blanco', 350, 1], ['Patrón Reposado', 350, 1], ['Patrón Silver', 300, 1], ['Teremana Reposado', 325, 1], ['Teremana Blanco', 295, 1]]],
+    ['Vodka', [['Grey Goose', 450, 1], ['Cîroc + Flavors', 400, 1], ['Belvedere', 400, 1], ["Tito's Handmade", 375, 1], ['Ketel One', 375, 1], ['Absolut', 300, 1]]],
+    ['Champagne', [['Ace of Spades Rosé', 1250], ['Dom Pérignon Rosé', 1200], ['Luc Belaire Magnum', 1000], ['Ace of Spades Brut', 900], ['Dom Pérignon Brut', 850],
+      ['Veuve Clicquot Rosé', 400, 1], ['Veuve Clicquot Yellow Label', 350, 1], ['Moët Rosé Nectar', 325, 1], ['Luc Belaire Gold', 300, 1], ['Luc Belaire Rosé', 300, 1],
+      ['Luc Belaire Luxe', 300, 1], ['Moët Imperial Brut', 275, 1]]],
+    ['Scotch', [['Johnnie Walker Blue', 850], ["Buchanan's 18", 600], ['Johnnie Walker Gold', 450, 1], ['Johnnie Walker Black', 350, 1], ["Buchanan's 12", 350, 1]]],
+    ['Cognac', [['Rémy Martin VSOP', 700], ['Hennessy VS', 450], ["D'Ussé", 450, 1]]],
+    ['Whiskey', [['Jameson', 350, 1], ['Crown Royal', 350, 1], ['Crown Royal Apple', 350, 1], ["Jack Daniel's", 325, 1]]],
+    ['Ron|Rum', [['Captain Morgan', 300, 1], ['Bacardí Gold', 250, 1], ['Havana Club', 250, 1]]],
+    ['Exclusivos|Exclusive', [['Louis XIII Rémy Martin', 9000], ['Macallan 25', 5500], ['Macallan 30', 15000]]]
+  ];
+  function pintarBotellas() {
+    // Se puede comprar hasta las 12 de la noche del evento (3 horas después del cierre de la guest list de las 9 PM).
+    var cierre = INFO && INFO.cierreGuestList, ahora = Date.now();
+    var abierta = !!LINK_BOTELLA && (!cierre || ahora < cierre + 3 * 3600 * 1000 || ahora > cierre + 10 * 3600 * 1000);
+    $('bmBuy').innerHTML = abierta
+      ? '<div style="font-size:14px">' + T('<b>1 botella ★ + mesa VIP = $250</b><br><span class="sub">Paga aquí y escoge tu botella al llegar.</span>',
+          '<b>1 ★ bottle + VIP table = $250</b><br><span class="sub">Pay here and choose your bottle when you arrive.</span>') + '</div>' +
+        '<a href="' + LINK_BOTELLA + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('COMPRAR BOTELLA $250', 'BUY BOTTLE $250') + '</button></a>'
+      : '<div class="sub">' + (LINK_BOTELLA ? T('La venta en línea terminó por esta noche. Pide tu botella al llegar al club.', 'Online sales are over for tonight. Order your bottle when you arrive at the club.')
+          : T('Muy pronto podrás comprar tu botella aquí. Por ahora pídela al llegar al club.', 'Soon you can buy your bottle here. For now, order it when you arrive at the club.')) + '</div>';
+    $('bmLista').innerHTML = MENU_BOTELLAS.map(function (c) {
+      var n = c[0].split('|');
+      return '<div class="bmcat">' + esc(T(n[0], n[1] || n[0])) + '</div>' + c[1].map(function (x) {
+        var pr = x[2] && x[1] !== 250 ? '<s>' + dinero(x[1]) + '</s><em>$250</em>' : dinero(x[1]);
+        return '<div class="bmrow"><span>' + esc(x[0]) + (x[2] ? ' <span class="st">★</span>' : '') + '</span><span class="dots"></span><span class="pr">' + pr + '</span></div>';
+      }).join('');
+    }).join('');
+  }
+  pintarBotellas();
 
   // ---------- Navegación admin ----------
   function irAdmin(s) {
@@ -1074,7 +1143,7 @@ fbq('track','PageView');
   })();
   llamar('ganadoresPublicos').then(pintarGanadores).catch(function () {});
   if (hayGAS) {
-    llamar('obtenerInfo').then(function (i) { pintarInfo(i); pintarMesasPublico(); }).catch(function (e) { $('evento').textContent = 'Error'; mostrar($('msg'), e.message, 'err'); });
+    llamar('obtenerInfo').then(function (i) { pintarInfo(i); pintarMesasPublico(); pintarBotellas(); }).catch(function (e) { $('evento').textContent = 'Error'; mostrar($('msg'), e.message, 'err'); });
   } else {
     pintarInfo({ evento: 'Sorteo del 11/21', lugar: 'Villa Medusa', sorteoAbierto: true, guestListAbierta: true,
       cierreSorteoTexto: '21/11 6:00 PM', cierreGuestListTexto: '21/11 11:59 PM',
