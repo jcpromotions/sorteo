@@ -183,6 +183,7 @@
   .bmrow .pr{font-weight:800;white-space:nowrap}
   .bmrow .pr s{color:var(--muted);font-weight:400;font-size:12px;margin-right:4px}
   .bmrow .pr em{font-style:normal;color:#f2c75c}
+  .bmrow .bmb{width:auto;flex:none;padding:5px 9px;font-size:11px;margin:0 0 0 4px;border-radius:8px}
   .bmbuy{border:1px dashed #f2c75c;border-radius:12px;padding:12px;margin:4px 0 6px;text-align:center}
   /* Idioma */
   .lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
@@ -280,10 +281,9 @@ fbq('track','PageView');
       </div>
       <div class="bmbuy" id="bmBuy"></div>
       <div id="bmLista"></div>
-      <ul class="reglas" style="margin-top:14px;font-size:13px" data-en="<li>Show your Square receipt at the door and <b>choose your bottle at the club</b>.</li><li>The $250 price for ★ bottles is valid if you arrive <b>before 12:00 AM</b>.</li><li>Bottles without ★: your $250 counts toward the bottle and you pay the rest at the club.</li><li>Each person still has to sign up for the guest list (above) for free entry until 12:00 AM.</li><li>No refunds.</li>">
-        <li>Enseña tu recibo de Square en la puerta y <b>escoge tu botella en el club</b>.</li>
+      <ul class="reglas" style="margin-top:14px;font-size:13px" data-en="<li>Tap <b>BUY</b> on your bottle, pay in Square and write the bottle name in the note. Show your Square receipt at the door.</li><li>The $250 price for ★ bottles is valid if you arrive <b>before 12:00 AM</b>.</li><li>Each person still has to sign up for the guest list (above) for free entry until 12:00 AM.</li><li>No refunds.</li>">
+        <li>Toca <b>COMPRAR</b> en tu botella, paga en Square y escribe el nombre de la botella en la nota. Enseña tu recibo de Square en la puerta.</li>
         <li>El precio de $250 en botellas ★ vale si llegas <b>antes de las 12:00 a.m.</b></li>
-        <li>Botellas sin ★: tus $250 cuentan para la botella y pagas la diferencia en el club.</li>
         <li>Cada persona igual tiene que registrarse en la guest list (arriba) para entrar gratis hasta las 12:00 a.m.</li>
         <li>No hay reembolso de dinero.</li>
       </ul>
@@ -703,8 +703,25 @@ fbq('track','PageView');
 
   // ---------- Menú de botellas (público) ----------
   // Igual que en meseras.html. 1 = lleva ★ (con reservación antes de las 12 cuesta $250).
-  // El pago es UN solo link de Square de $250 (el cliente puede cambiar la cantidad). La botella se escoge en el club.
-  var LINK_BOTELLA = '';
+  // Pago: un link de Square por cada precio. Todas las botellas ★ usan el link de $250.
+  // En cada link de Square hay que activar "Enable customer notes" para que el cliente escriba su botella.
+  // Si un precio no tiene link (''), esa botella sale con "Pídela en el club".
+  var LINKS_BOTELLA = {
+    250: '',    // Botella ★ (todas las ★ antes de las 12)
+    450: '',    // Hennessy VS
+    600: '',    // Buchanan's 18
+    700: '',    // Rémy Martin VSOP
+    775: '',    // Don Julio 1942
+    800: '',    // Clase Azul
+    850: '',    // Dom Pérignon Brut o Johnnie Walker Blue
+    900: '',    // Ace of Spades Brut
+    1000: '',   // Luc Belaire Magnum
+    1200: '',   // Dom Pérignon Rosé
+    1250: '',   // Ace of Spades Rosé
+    5500: '',   // Macallan 25
+    9000: '',   // Louis XIII
+    15000: ''   // Macallan 30
+  };
   var MENU_BOTELLAS = [
     ['Tequila', [['Clase Azul', 800], ['Don Julio 1942', 775], ['Don Julio 70', 425, 1], ['Don Julio Reposado', 375, 1], ['Don Julio Blanco', 325, 1],
       ['Casamigos Reposado', 395, 1], ['Casamigos Blanco', 350, 1], ['Patrón Reposado', 350, 1], ['Patrón Silver', 300, 1], ['Teremana Reposado', 325, 1], ['Teremana Blanco', 295, 1]]],
@@ -718,24 +735,43 @@ fbq('track','PageView');
     ['Ron|Rum', [['Captain Morgan', 300, 1], ['Bacardí Gold', 250, 1], ['Havana Club', 250, 1]]],
     ['Exclusivos|Exclusive', [['Louis XIII Rémy Martin', 9000], ['Macallan 25', 5500], ['Macallan 30', 15000]]]
   ];
-  function pintarBotellas() {
+  var BM_SEL = null;
+  function bmPrecio(x) { return x[2] ? 250 : x[1]; }
+  function bmAbierta() {
     // Se puede comprar hasta las 12 de la noche del evento (3 horas después del cierre de la guest list de las 9 PM).
     var cierre = INFO && INFO.cierreGuestList, ahora = Date.now();
-    var abierta = !!LINK_BOTELLA && (!cierre || ahora < cierre + 3 * 3600 * 1000 || ahora > cierre + 10 * 3600 * 1000);
-    $('bmBuy').innerHTML = abierta
-      ? '<div style="font-size:14px">' + T('<b>1 botella ★ + mesa VIP = $250</b><br><span class="sub">Paga aquí y escoge tu botella al llegar.</span>',
-          '<b>1 ★ bottle + VIP table = $250</b><br><span class="sub">Pay here and choose your bottle when you arrive.</span>') + '</div>' +
-        '<a href="' + LINK_BOTELLA + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('COMPRAR BOTELLA $250', 'BUY BOTTLE $250') + '</button></a>'
-      : '<div class="sub">' + (LINK_BOTELLA ? T('La venta en línea terminó por esta noche. Pide tu botella al llegar al club.', 'Online sales are over for tonight. Order your bottle when you arrive at the club.')
-          : T('Muy pronto podrás comprar tu botella aquí. Por ahora pídela al llegar al club.', 'Soon you can buy your bottle here. For now, order it when you arrive at the club.')) + '</div>';
-    $('bmLista').innerHTML = MENU_BOTELLAS.map(function (c) {
+    return !cierre || ahora < cierre + 3 * 3600 * 1000 || ahora > cierre + 10 * 3600 * 1000;
+  }
+  function pintarBmBuy() {
+    var box = $('bmBuy'), abierta = bmAbierta();
+    var hay = Object.keys(LINKS_BOTELLA).some(function (k) { return LINKS_BOTELLA[k]; });
+    if (!hay) { box.innerHTML = '<div class="sub">' + T('Muy pronto podrás comprar tu botella aquí. Por ahora pídela al llegar al club.', 'Soon you can buy your bottle here. For now, order it when you arrive at the club.') + '</div>'; return; }
+    if (!abierta) { box.innerHTML = '<div class="sub">' + T('La venta en línea terminó por esta noche. Pide tu botella al llegar al club.', 'Online sales are over for tonight. Order your bottle when you arrive at the club.') + '</div>'; return; }
+    if (!BM_SEL) { box.innerHTML = '<div style="font-size:14px">' + T('👇 Toca <b>COMPRAR</b> en la botella que quieres.', '👇 Tap <b>BUY</b> on the bottle you want.') + '</div>'; return; }
+    var pr = bmPrecio(BM_SEL);
+    box.innerHTML = '<div style="font-size:15px">' + T('Escogiste: ', 'You chose: ') + '<b>' + esc(BM_SEL[0]) + (BM_SEL[2] ? ' ★' : '') + '</b> · <b style="color:#f2c75c">' + dinero(pr) + '</b></div>' +
+      '<div class="sub" style="margin-top:6px">' + T('En Square, escribe <b>' + esc(BM_SEL[0]) + '</b> en la nota (Note) para que te tengamos tu botella lista.',
+        'In Square, write <b>' + esc(BM_SEL[0]) + '</b> in the note so we have your bottle ready.') + '</div>' +
+      '<a href="' + LINKS_BOTELLA[pr] + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('PAGAR ', 'PAY ') + dinero(pr) + '</button></a>';
+  }
+  function pintarBotellas() {
+    var abierta = bmAbierta();
+    pintarBmBuy();
+    $('bmLista').innerHTML = MENU_BOTELLAS.map(function (c, ci) {
       var n = c[0].split('|');
-      return '<div class="bmcat">' + esc(T(n[0], n[1] || n[0])) + '</div>' + c[1].map(function (x) {
+      return '<div class="bmcat">' + esc(T(n[0], n[1] || n[0])) + '</div>' + c[1].map(function (x, xi) {
         var pr = x[2] && x[1] !== 250 ? '<s>' + dinero(x[1]) + '</s><em>$250</em>' : dinero(x[1]);
-        return '<div class="bmrow"><span>' + esc(x[0]) + (x[2] ? ' <span class="st">★</span>' : '') + '</span><span class="dots"></span><span class="pr">' + pr + '</span></div>';
+        var btn = abierta && LINKS_BOTELLA[bmPrecio(x)] ? '<button type="button" class="bmb" data-c="' + ci + '" data-x="' + xi + '">' + T('COMPRAR', 'BUY') + '</button>' : '';
+        return '<div class="bmrow"><span>' + esc(x[0]) + (x[2] ? ' <span class="st">★</span>' : '') + '</span><span class="dots"></span><span class="pr">' + pr + '</span>' + btn + '</div>';
       }).join('');
     }).join('');
   }
+  $('bmLista').addEventListener('click', function (e) {
+    var b = e.target.closest('.bmb'); if (!b) return;
+    BM_SEL = MENU_BOTELLAS[+b.getAttribute('data-c')][1][+b.getAttribute('data-x')];
+    pintarBmBuy();
+    $('bmBuy').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   pintarBotellas();
 
   // ---------- Navegación admin ----------
