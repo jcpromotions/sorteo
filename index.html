@@ -274,7 +274,7 @@ fbq('track','PageView');
 
     <div class="card" id="cardBotellas">
       <h2 class="plata ttl" data-en="🍾 Bottle menu">🍾 Menú de botellas</h2>
-      <p class="sub" style="margin-bottom:12px" data-en="Buy your bottle now and arrive with your VIP table ready.">Compra tu botella antes de llegar y tu mesa VIP te espera.</p>
+      <p class="sub" style="margin-bottom:12px" data-en="Buy your bottle now and arrive with your VIP table ready. Prices do not include 20% service and tax.">Compra tu botella antes de llegar y tu mesa VIP te espera. Los precios no incluyen 20% de servicio ni tax.</p>
       <div class="bmtop">
         <div data-en="<b>1 Bottle</b><span>= your VIP table</span>"><b>1 Botella</b><span>= tu mesa VIP</span></div>
         <div data-en="<b>$250 ★</b><span>With reservation, every ★ bottle before midnight</span>"><b>$250 ★</b><span>Con reservación, toda botella ★ antes de las 12</span></div>
@@ -706,6 +706,12 @@ fbq('track','PageView');
   // Pago: un link de Square por cada precio. Todas las botellas ★ usan el link de $250.
   // En cada link de Square hay que activar "Enable customer notes" para que el cliente escriba su botella.
   // Si un precio no tiene link (''), esa botella sale con "Pídela en el club".
+  // Los precios del menú NO incluyen el servicio de las meseras ni el tax. El link de Square cobra el TOTAL.
+  var SERVICIO = 0.20;   // 20% para las meseras
+  var TAX = 0.08375;     // sales tax de Las Vegas (Clark County), sobre el precio de la botella
+  function bmTotal(pr) { return Math.round(pr * (1 + SERVICIO + TAX) * 100) / 100; }
+  function dinero2(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  // La clave es el precio del menú; el link de Square es por el TOTAL (precio + 20% + tax).
   var LINKS_BOTELLA = {
     250: '',    // Botella ★ (todas las ★ antes de las 12)
     450: '',    // Hennessy VS
@@ -748,11 +754,18 @@ fbq('track','PageView');
     if (!hay) { box.innerHTML = '<div class="sub">' + T('Muy pronto podrás comprar tu botella aquí. Por ahora pídela al llegar al club.', 'Soon you can buy your bottle here. For now, order it when you arrive at the club.') + '</div>'; return; }
     if (!abierta) { box.innerHTML = '<div class="sub">' + T('La venta en línea terminó por esta noche. Pide tu botella al llegar al club.', 'Online sales are over for tonight. Order your bottle when you arrive at the club.') + '</div>'; return; }
     if (!BM_SEL) { box.innerHTML = '<div style="font-size:14px">' + T('👇 Toca <b>COMPRAR</b> en la botella que quieres.', '👇 Tap <b>BUY</b> on the bottle you want.') + '</div>'; return; }
-    var pr = bmPrecio(BM_SEL);
-    box.innerHTML = '<div style="font-size:15px">' + T('Escogiste: ', 'You chose: ') + '<b>' + esc(BM_SEL[0]) + (BM_SEL[2] ? ' ★' : '') + '</b> · <b style="color:#f2c75c">' + dinero(pr) + '</b></div>' +
-      '<div class="sub" style="margin-top:6px">' + T('En Square, escribe <b>' + esc(BM_SEL[0]) + '</b> en la nota (Note) para que te tengamos tu botella lista.',
+    var pr = bmPrecio(BM_SEL), tot = bmTotal(pr);
+    var fila = function (a, b) { return '<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:2px 0"><span class="sub" style="font-size:13.5px">' + a + '</span><span>' + b + '</span></div>'; };
+    box.innerHTML = '<div style="font-size:15px">' + T('Escogiste: ', 'You chose: ') + '<b>' + esc(BM_SEL[0]) + (BM_SEL[2] ? ' ★' : '') + '</b></div>' +
+      '<div style="max-width:300px;margin:8px auto 0;text-align:left">' +
+        fila(T('Botella', 'Bottle'), dinero2(pr)) +
+        fila(T('Servicio meseras ' + Math.round(SERVICIO * 100) + '%', 'Service ' + Math.round(SERVICIO * 100) + '%'), dinero2(Math.round(pr * SERVICIO * 100) / 100)) +
+        fila('Tax ' + (TAX * 100).toFixed(3).replace(/0+$/, '') + '%', dinero2(Math.round(pr * TAX * 100) / 100)) +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><span style="color:#f2c75c">' + dinero2(tot) + '</span></div>' +
+      '</div>' +
+      '<div class="sub" style="margin-top:8px">' + T('En Square, escribe <b>' + esc(BM_SEL[0]) + '</b> en la nota (Note) para que te tengamos tu botella lista.',
         'In Square, write <b>' + esc(BM_SEL[0]) + '</b> in the note so we have your bottle ready.') + '</div>' +
-      '<a href="' + LINKS_BOTELLA[pr] + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('PAGAR ', 'PAY ') + dinero(pr) + '</button></a>';
+      '<a href="' + LINKS_BOTELLA[pr] + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('PAGAR ', 'PAY ') + dinero2(tot) + '</button></a>';
   }
   function pintarBotellas() {
     var abierta = bmAbierta();
