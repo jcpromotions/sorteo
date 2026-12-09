@@ -703,31 +703,65 @@ fbq('track','PageView');
 
   // ---------- Menú de botellas (público) ----------
   // Igual que en meseras.html. 1 = lleva ★ (con reservación antes de las 12 cuesta $250).
-  // Pago: un link de Square por cada precio. Todas las botellas ★ usan el link de $250.
-  // En cada link de Square hay que activar "Enable customer notes" para que el cliente escriba su botella.
-  // Si un precio no tiene link (''), esa botella sale con "Pídela en el club".
+  // Pago con Square:
+  //  - LINK_RESERVA: un solo link de $320.94 ($250 + 20% + tax) para CUALQUIER botella ★ antes de las 12.
+  //  - LINKS_BOTELLA: un link por botella con su precio completo del menú + 20% + tax (sirve a cualquier hora).
+  // En cada link de Square activar "Enable customer notes". Si una botella no tiene link (''), sale sin botón.
+  var LINK_RESERVA = '';
+  var LINKS_BOTELLA = {
+    "Clase Azul": '',
+    "Don Julio 1942": '',
+    "Don Julio 70": '',
+    "Don Julio Reposado": '',
+    "Don Julio Blanco": '',
+    "Casamigos Reposado": '',
+    "Casamigos Blanco": '',
+    "Patrón Reposado": '',
+    "Patrón Silver": '',
+    "Teremana Reposado": '',
+    "Teremana Blanco": '',
+    "Grey Goose": '',
+    "Cîroc + Flavors": '',
+    "Belvedere": '',
+    "Tito's Handmade": '',
+    "Ketel One": '',
+    "Absolut": '',
+    "Ace of Spades Rosé": '',
+    "Dom Pérignon Rosé": '',
+    "Luc Belaire Magnum": '',
+    "Ace of Spades Brut": '',
+    "Dom Pérignon Brut": '',
+    "Veuve Clicquot Rosé": '',
+    "Veuve Clicquot Yellow Label": '',
+    "Moët Rosé Nectar": '',
+    "Luc Belaire Gold": '',
+    "Luc Belaire Rosé": '',
+    "Luc Belaire Luxe": '',
+    "Moët Imperial Brut": '',
+    "Johnnie Walker Blue": '',
+    "Buchanan's 18": '',
+    "Johnnie Walker Gold": '',
+    "Johnnie Walker Black": '',
+    "Buchanan's 12": '',
+    "Rémy Martin VSOP": '',
+    "Hennessy VS": '',
+    "D'Ussé": '',
+    "Jameson": '',
+    "Crown Royal": '',
+    "Crown Royal Apple": '',
+    "Jack Daniel's": '',
+    "Captain Morgan": '',
+    "Bacardí Gold": '',
+    "Havana Club": '',
+    "Louis XIII Rémy Martin": '',
+    "Macallan 25": '',
+    "Macallan 30": ''
+  };
   // Los precios del menú NO incluyen el servicio de las meseras ni el tax. El link de Square cobra el TOTAL.
   var SERVICIO = 0.20;   // 20% para las meseras
-  var TAX = 0.08375;     // sales tax de Las Vegas (Clark County), sobre el precio de la botella
-  function bmTotal(pr) { return Math.round((pr + Math.round(pr * SERVICIO * 100) / 100 + Math.round(pr * TAX * 100) / 100) * 100) / 100; }
+  var TAX = 0.08375;     // sales tax de Las Vegas (Clark County)
+  function bmTotal(pr) { return Math.round(pr * Math.round((1 + SERVICIO + TAX) * 100000) / 1000) / 100; } // medio centavo redondea hacia arriba
   function dinero2(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
-  // La clave es el precio del menú; el link de Square es por el TOTAL (precio + 20% + tax).
-  var LINKS_BOTELLA = {
-    250: '',    // Botella ★ (todas las ★ antes de las 12)
-    450: '',    // Hennessy VS
-    600: '',    // Buchanan's 18
-    700: '',    // Rémy Martin VSOP
-    775: '',    // Don Julio 1942
-    800: '',    // Clase Azul
-    850: '',    // Dom Pérignon Brut o Johnnie Walker Blue
-    900: '',    // Ace of Spades Brut
-    1000: '',   // Luc Belaire Magnum
-    1200: '',   // Dom Pérignon Rosé
-    1250: '',   // Ace of Spades Rosé
-    5500: '',   // Macallan 25
-    9000: '',   // Louis XIII
-    15000: ''   // Macallan 30
-  };
   var MENU_BOTELLAS = [
     ['Tequila', [['Clase Azul', 800], ['Don Julio 1942', 775], ['Don Julio 70', 425, 1], ['Don Julio Reposado', 375, 1], ['Don Julio Blanco', 325, 1],
       ['Casamigos Reposado', 395, 1], ['Casamigos Blanco', 350, 1], ['Patrón Reposado', 350, 1], ['Patrón Silver', 300, 1], ['Teremana Reposado', 325, 1], ['Teremana Blanco', 295, 1]]],
@@ -742,43 +776,49 @@ fbq('track','PageView');
     ['Exclusivos|Exclusive', [['Louis XIII Rémy Martin', 9000], ['Macallan 25', 5500], ['Macallan 30', 15000]]]
   ];
   var BM_SEL = null;
-  function bmPrecio(x) { return x[2] ? 250 : x[1]; }
-  function bmAbierta() {
-    // Se puede comprar hasta las 12 de la noche del evento (3 horas después del cierre de la guest list de las 9 PM).
-    var cierre = INFO && INFO.cierreGuestList, ahora = Date.now();
-    return !cierre || ahora < cierre + 3 * 3600 * 1000 || ahora > cierre + 10 * 3600 * 1000;
+  function bmAntes12() { // de 7 AM a 11:59 PM hora de Las Vegas
+    var h = +new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Los_Angeles' }) % 24;
+    return h >= 7;
+  }
+  // Cómo se compra esta botella ahora: { precio, link } o null si no hay link
+  function bmCompra(x) {
+    if (x[2] && bmAntes12() && LINK_RESERVA) return { precio: 250, link: LINK_RESERVA, res: true };
+    if (x[2] && bmAntes12() && !LINKS_BOTELLA[x[0]]) return null;
+    return LINKS_BOTELLA[x[0]] ? { precio: x[1], link: LINKS_BOTELLA[x[0]] } : null;
   }
   function pintarBmBuy() {
-    var box = $('bmBuy'), abierta = bmAbierta();
-    var hay = Object.keys(LINKS_BOTELLA).some(function (k) { return LINKS_BOTELLA[k]; });
+    var box = $('bmBuy');
+    var hay = LINK_RESERVA || Object.keys(LINKS_BOTELLA).some(function (k) { return LINKS_BOTELLA[k]; });
     if (!hay) { box.innerHTML = '<div class="sub">' + T('Muy pronto podrás comprar tu botella aquí. Por ahora pídela al llegar al club.', 'Soon you can buy your bottle here. For now, order it when you arrive at the club.') + '</div>'; return; }
-    if (!abierta) { box.innerHTML = '<div class="sub">' + T('La venta en línea terminó por esta noche. Pide tu botella al llegar al club.', 'Online sales are over for tonight. Order your bottle when you arrive at the club.') + '</div>'; return; }
-    if (!BM_SEL) { box.innerHTML = '<div style="font-size:14px">' + T('👇 Toca <b>COMPRAR</b> en la botella que quieres.', '👇 Tap <b>BUY</b> on the bottle you want.') + '</div>'; return; }
-    var pr = bmPrecio(BM_SEL), tot = bmTotal(pr);
+    var c = BM_SEL && bmCompra(BM_SEL);
+    if (!c) { box.innerHTML = '<div style="font-size:14px">' + T('👇 Toca <b>COMPRAR</b> en la botella que quieres.', '👇 Tap <b>BUY</b> on the bottle you want.') + '</div>'; return; }
+    var pr = c.precio, tot = bmTotal(pr), serv = Math.round(pr * SERVICIO * 100) / 100, tax = Math.round((tot - pr - serv) * 100) / 100;
     var fila = function (a, b) { return '<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:2px 0"><span class="sub" style="font-size:13.5px">' + a + '</span><span>' + b + '</span></div>'; };
     box.innerHTML = '<div style="font-size:15px">' + T('Escogiste: ', 'You chose: ') + '<b>' + esc(BM_SEL[0]) + (BM_SEL[2] ? ' ★' : '') + '</b></div>' +
+      (c.res ? '<div class="sub" style="margin-top:4px;color:#f2c75c">' + T('Precio de reservación ★: llega antes de las 12:00 a.m.', '★ reservation price: arrive before 12:00 AM.') + '</div>' : '') +
       '<div style="max-width:300px;margin:8px auto 0;text-align:left">' +
         fila(T('Botella', 'Bottle'), dinero2(pr)) +
-        fila(T('Servicio meseras ' + Math.round(SERVICIO * 100) + '%', 'Service ' + Math.round(SERVICIO * 100) + '%'), dinero2(Math.round(pr * SERVICIO * 100) / 100)) +
-        fila('Tax ' + (TAX * 100).toFixed(3).replace(/0+$/, '') + '%', dinero2(Math.round(pr * TAX * 100) / 100)) +
+        fila(T('Servicio meseras ' + Math.round(SERVICIO * 100) + '%', 'Service ' + Math.round(SERVICIO * 100) + '%'), dinero2(serv)) +
+        fila('Tax ' + (TAX * 100).toFixed(3).replace(/0+$/, '') + '%', dinero2(tax)) +
         '<div style="display:flex;justify-content:space-between;font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><span style="color:#f2c75c">' + dinero2(tot) + '</span></div>' +
       '</div>' +
       '<div class="sub" style="margin-top:8px">' + T('En Square, escribe <b>' + esc(BM_SEL[0]) + '</b> en la nota (Note) para que te tengamos tu botella lista.',
         'In Square, write <b>' + esc(BM_SEL[0]) + '</b> in the note so we have your bottle ready.') + '</div>' +
-      '<a href="' + LINKS_BOTELLA[pr] + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('PAGAR ', 'PAY ') + dinero2(tot) + '</button></a>';
+      '<a href="' + c.link + '" target="_blank" rel="noopener"><button type="button" style="margin-top:10px">' + T('PAGAR ', 'PAY ') + dinero2(tot) + '</button></a>';
   }
   function pintarBotellas() {
-    var abierta = bmAbierta();
+    var antes = bmAntes12();
     pintarBmBuy();
     $('bmLista').innerHTML = MENU_BOTELLAS.map(function (c, ci) {
       var n = c[0].split('|');
       return '<div class="bmcat">' + esc(T(n[0], n[1] || n[0])) + '</div>' + c[1].map(function (x, xi) {
-        var pr = x[2] && x[1] !== 250 ? '<s>' + dinero(x[1]) + '</s><em>$250</em>' : dinero(x[1]);
-        var btn = abierta && LINKS_BOTELLA[bmPrecio(x)] ? '<button type="button" class="bmb" data-c="' + ci + '" data-x="' + xi + '">' + T('COMPRAR', 'BUY') + '</button>' : '';
+        var pr = x[2] && antes && x[1] !== 250 ? '<s>' + dinero(x[1]) + '</s><em>$250</em>' : dinero(x[1]);
+        var btn = bmCompra(x) ? '<button type="button" class="bmb" data-c="' + ci + '" data-x="' + xi + '">' + T('COMPRAR', 'BUY') + '</button>' : '';
         return '<div class="bmrow"><span>' + esc(x[0]) + (x[2] ? ' <span class="st">★</span>' : '') + '</span><span class="dots"></span><span class="pr">' + pr + '</span>' + btn + '</div>';
       }).join('');
     }).join('');
   }
+  setInterval(function () { var a = bmAntes12(); if (a !== pintarBotellas.a) { pintarBotellas.a = a; pintarBotellas(); } }, 60000);
   $('bmLista').addEventListener('click', function (e) {
     var b = e.target.closest('.bmb'); if (!b) return;
     BM_SEL = MENU_BOTELLAS[+b.getAttribute('data-c')][1][+b.getAttribute('data-x')];
