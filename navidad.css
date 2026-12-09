@@ -1,0 +1,37 @@
+/* ===== Diseño de Navidad =====
+   Para quitarlo después de las fiestas: borra las 2 líneas que dicen "navidad" en index.html
+   (o borra navidad.css y navidad.js). */
+:root{--pino:#0f5a32;--pino2:#1c7a46}
+/* Nieve */
+#nvNieve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+/* Luces de Navidad arriba */
+.nvLuces{position:absolute;left:0;right:0;top:0;height:46px;pointer-events:none;z-index:40;overflow:hidden}
+.nvLuces svg{position:absolute;left:0;top:0;width:100%;height:46px}
+.nvLuces .f{position:absolute;width:11px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  transform-origin:50% -4px;animation:nvBrillo 2.4s ease-in-out infinite}
+.nvLuces .f::before{content:"";position:absolute;left:3px;top:-4px;width:5px;height:5px;border-radius:1px;background:#3b2a12}
+.nvLuces .r{background:#ff2a35;box-shadow:0 0 10px 3px rgba(255,42,53,.75)}
+.nvLuces .g{background:#ffd76a;box-shadow:0 0 10px 3px rgba(255,215,106,.75)}
+.nvLuces .v{background:#2fe07a;box-shadow:0 0 10px 3px rgba(47,224,122,.65)}
+.nvLuces .b{background:#fff4dc;box-shadow:0 0 10px 3px rgba(255,244,220,.7)}
+@keyframes nvBrillo{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.6)}}
+html header.top{position:relative;padding-top:30px}
+/* Cartel "Felices Fiestas" */
+.nvCartel{position:relative;text-align:center;margin:6px 0 10px;padding:14px 12px 12px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(15,90,50,.35),rgba(15,90,50,.08));border:1px solid rgba(246,215,122,.45);
+  box-shadow:inset 0 0 30px rgba(246,215,122,.08)}
+.nvCartel .t1{font-family:"Brush Script MT","Segoe Script","Snell Roundhand",cursive;font-size:40px;line-height:1.05;
+  background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 8px rgba(246,215,122,.35))}
+.nvCartel .t2{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#f3e3c0;margin-top:6px}
+.nvCartel .ac{position:absolute;top:-14px;font-size:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.nvCartel .ac.i{left:10px;transform:rotate(-14deg)}
+.nvCartel .ac.d{right:10px;transform:rotate(14deg)}
+/* Guirnalda dorada alrededor del flyer */
+html .hero{position:relative;border:2px solid #d4a640;box-shadow:0 0 0 4px rgba(15,90,50,.55),0 0 0 5px rgba(246,215,122,.45),0 10px 40px rgba(196,22,28,.35)}
+/* Ramito de acebo (holly) en las tarjetas */
+html .card{position:relative;border-top-color:var(--red)}
+html .card::after{content:"";position:absolute;top:-13px;right:12px;width:44px;height:28px;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'><path d='M22 14 C14 2 4 4 1 9 C6 9 7 13 4 16 C10 15 13 20 11 24 C16 20 20 19 22 14Z' fill='%231c7a46' stroke='%230b3d22' stroke-width='1'/><path d='M22 14 C30 2 40 4 43 9 C38 9 37 13 40 16 C34 15 31 20 33 24 C28 20 24 19 22 14Z' fill='%23187040' stroke='%230b3d22' stroke-width='1'/><circle cx='19' cy='15' r='3.6' fill='%23e3121b'/><circle cx='25' cy='15' r='3.6' fill='%23c4161c'/><circle cx='22' cy='19.5' r='3.6' fill='%23ff2a35'/><circle cx='21' cy='18.5' r='1' fill='%23fff' opacity='.7'/></svg>") no-repeat center/contain}
+html footer::before{content:"🎄 ✨ 🎁 ✨ 🎄";display:block;font-size:18px;letter-spacing:.2em;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.nvLuces .f{animation:none}}
