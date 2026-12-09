@@ -709,7 +709,7 @@ fbq('track','PageView');
   // Los precios del menú NO incluyen el servicio de las meseras ni el tax. El link de Square cobra el TOTAL.
   var SERVICIO = 0.20;   // 20% para las meseras
   var TAX = 0.08375;     // sales tax de Las Vegas (Clark County), sobre el precio de la botella
-  function bmTotal(pr) { return Math.round(pr * (1 + SERVICIO + TAX) * 100) / 100; }
+  function bmTotal(pr) { return Math.round((pr + Math.round(pr * SERVICIO * 100) / 100 + Math.round(pr * TAX * 100) / 100) * 100) / 100; }
   function dinero2(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   // La clave es el precio del menú; el link de Square es por el TOTAL (precio + 20% + tax).
   var LINKS_BOTELLA = {
