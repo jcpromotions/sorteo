@@ -1037,24 +1037,17 @@ fbq('track','PageView');
     if (t.indexOf('tercer') >= 0 || t.indexOf('3') === 0) return T('3er lugar', '3rd place');
     return (i + 1) + T('º lugar', 'th place');
   }
-  // Flyers de los ganadores (archivos en la carpeta ganadores/ del repo)
-  var FOTOS = {
-    'leidy la': 'ganadores/leidy-la',
-    'hilda elia': 'ganadores/hilda-elia',
-    'yonathan guadalupe zeferino': 'ganadores/yonathan-guadalupe'
-  };
-  function fotoDe(n) { return FOTOS[String(n || '').toLowerCase().trim()] || ''; }
-  function abrirFoto(src) { $('lbImg').src = src; $('lb').classList.remove('hide'); }
   function iniciales(n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join(''); }
   var ULTIMOS_GAN = null;
   function pintarGanadores(r) {
     ULTIMOS_GAN = r;
     var lista = (r && r.ganadores) || [];
     if (!lista.length) return;
+    // Solo nombres (sin fotos), uno debajo del otro
+    $('listaGanadoresPub').className = '';
     $('listaGanadoresPub').innerHTML = lista.map(function (g, i) {
-      return '<div class="gcard"><div class="ph">' + (fotoDe(g.nombre) ? '<img loading="lazy" alt="Flyer ' + esc(g.nombre) + '" src="' + fotoDe(g.nombre) + '-mini.jpg" onclick="abrirFoto(\'' + fotoDe(g.nombre) + '.jpg\')">' : '<div class="ini">' + esc(iniciales(g.nombre)) + '</div>') +
-        '</div><div class="gi"><span class="gb">' + lugarCorto(g.premio, i) + '</span><div class="gn">' + esc(g.nombre) +
-        '</div><div class="gp">' + esc(trEvento(g.evento)) + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div></div></div>';
+      return '<div class="gpub"><div class="lugar">' + (i + 1) + '</div><div><div class="nom">' + esc(g.nombre) +
+        '</div><div class="pr">' + lugarCorto(g.premio, i) + ' · ' + esc(trEvento(g.evento)) + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div></div></div>';
     }).join('');
     $('cardGanadores').classList.remove('hide');
   }
