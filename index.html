@@ -25,7 +25,7 @@
   .logo.jc small{display:block;font-size:11px;letter-spacing:.45em;font-weight:600;margin-top:3px}
   .logo.cb{font-size:18px;font-style:italic;border:1.5px solid #b8862b;border-radius:6px;padding:6px 10px}
   .x{color:var(--muted);font-size:18px}
-  .logoimg{height:96px;width:auto;max-width:42vw;object-fit:contain;border-radius:10px}
+  .logoimg{height:96px;width:auto;max-width:42vw;object-fit:contain;border-radius:0;background:transparent}
   .logoimg.jc{filter:none}
   h1{font-size:26px;margin:16px 0 4px}
   .sub{color:var(--muted);font-size:14px;margin:0}
@@ -122,7 +122,7 @@
   .host{margin-top:14px}
   .host .hl{display:inline-block;font-size:12px;font-weight:700;background:#2a0d10;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--muted)}
   .hostrow{display:flex;align-items:center;gap:12px;margin-top:10px}
-  .hostrow img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+  .hostrow img{width:auto;height:46px;max-width:64px;object-fit:contain}
   .hostrow img.jc{filter:none}
   .hostrow div{flex:1;display:flex;flex-direction:column}
   .hostrow b{font-size:16px}.hostrow span{font-size:13px;color:var(--muted)}
@@ -197,9 +197,9 @@ fbq('track','PageView');
       <button type="button" id="btnEN">🇺🇸 English</button>
     </div>
     <div class="logos mini">
-      <img class="logoimg jc" alt="JC Promotions" src="https://lh3.googleusercontent.com/d/18oeSmWKtB7QNBGKvp-f5NzVDix4RRzgD=w600">
+      <img class="logoimg jc" alt="JC Promotions" src="logo-jc.png">
       <span class="x">×</span>
-      <img class="logoimg" alt="Conexion Boys" src="https://lh3.googleusercontent.com/d/1k-3GUZczDbPTFaoY1Qn2pJqx8vs51UAD=w600">
+      <img class="logoimg" alt="Conexion Boys" src="logo-cb.png">
     </div>
   </header>
 
@@ -223,8 +223,8 @@ fbq('track','PageView');
     <div class="host">
       <span class="hl" data-en="Hosted by">Organizado por</span>
       <div class="hostrow">
-        <img src="https://lh3.googleusercontent.com/d/18oeSmWKtB7QNBGKvp-f5NzVDix4RRzgD=w600" class="jc" alt=""><div><b>JC Promotions</b><span>× Conexion Boys</span></div>
-        <img src="https://lh3.googleusercontent.com/d/1k-3GUZczDbPTFaoY1Qn2pJqx8vs51UAD=w600" alt="">
+        <img src="logo-jc.png" class="jc" alt=""><div><b>JC Promotions</b><span>× Conexion Boys</span></div>
+        <img src="logo-cb.png" alt="">
       </div>
     </div>
 
@@ -271,7 +271,7 @@ fbq('track','PageView');
     </div>
 
     <div class="card hide" id="cardGanadores">
-      <h2 class="plata ttl" data-en="🏆 Last week's winners">🏆 Ganadores de la semana pasada</h2>
+      <h2 class="plata ttl" data-en="🏆 Past winners">🏆 Ganadores anteriores</h2>
       <div class="carrusel" id="listaGanadoresPub"></div>
     </div>
 
@@ -1043,10 +1043,12 @@ fbq('track','PageView');
     ULTIMOS_GAN = r;
     var lista = (r && r.ganadores) || [];
     if (!lista.length) return;
-    // Solo nombres (sin fotos), uno debajo del otro
+    // Todos los ganadores anteriores (solo nombres, sin fotos); el círculo dice el lugar (1, 2, 3)
     $('listaGanadoresPub').className = '';
     $('listaGanadoresPub').innerHTML = lista.map(function (g, i) {
-      return '<div class="gpub"><div class="lugar">' + (i + 1) + '</div><div><div class="nom">' + esc(g.nombre) +
+      var t = String(g.premio || '').toLowerCase();
+      var n = t.indexOf('primer') >= 0 || t.indexOf('1') === 0 ? 1 : t.indexOf('segundo') >= 0 || t.indexOf('2') === 0 ? 2 : t.indexOf('tercer') >= 0 || t.indexOf('3') === 0 ? 3 : '🏆';
+      return '<div class="gpub"><div class="lugar">' + n + '</div><div><div class="nom">' + esc(g.nombre) +
         '</div><div class="pr">' + lugarCorto(g.premio, i) + ' · ' + esc(trEvento(g.evento)) + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div></div></div>';
     }).join('');
     $('cardGanadores').classList.remove('hide');
